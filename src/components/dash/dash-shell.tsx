@@ -40,7 +40,7 @@ export function DashShell({
         i("Special Offers", "BadgePercent", "/dashboard/business/offers/"),
         i("Customer Inquiries", "MessageSquare", "/dashboard/business/inquiries/", inquiries),
         i("Performance Analytics", "ChartColumn", "/dashboard/business/analytics/"),
-        i("Account Settings", "Settings", "/dashboard/profile/"),
+        { ...i("Account Settings", "Settings", "/dashboard/profile/"), foot: true },
       ]
     : [
         i("Overview", "LayoutDashboard", "/dashboard/", 0, true),
@@ -53,7 +53,7 @@ export function DashShell({
         i("Recently Viewed", "History", "/dashboard/history/"),
         i("My Submissions", "Inbox", "/dashboard/submissions/"),
         i("Notifications", "Bell", "/dashboard/notifications/", unread),
-        i("Profile Settings", "Settings", "/dashboard/profile/"),
+        { ...i("Profile Settings", "Settings", "/dashboard/profile/"), foot: true },
       ];
   return (
     <Shell
@@ -62,13 +62,39 @@ export function DashShell({
       name={name}
       avatar={avatar}
       unread={unread}
+      search={{ action: "/search/", placeholder: "Search Katy" }}
+      cta={biz ? { href: "/add-business/", label: "Add business" } : { href: "/things-to-do/", label: "Find places" }}
+      assist={
+        biz
+          ? inquiries
+            ? {
+                title: "Customers wrote to you",
+                text: `${inquiries} new ${inquiries === 1 ? "message" : "messages"}. A quick reply wins the job.`,
+                href: "/dashboard/business/inquiries/",
+                action: "Read messages",
+              }
+            : {
+                title: "Get more calls",
+                text: "Listings with photos and hours answer most questions.",
+                href: "/dashboard/business/photos/",
+                action: "Add photos",
+              }
+          : owner
+            ? undefined
+            : {
+                title: "Own a business?",
+                text: "Claim your free listing and reply to reviews.",
+                href: "/claim-business/",
+                action: "Claim it",
+              }
+      }
       switches={[
         { href: "/", label: "View website" },
         ...(biz
           ? [{ href: "/dashboard/", label: "Personal account" }]
           : owner
             ? [{ href: "/dashboard/business/", label: "My businesses" }]
-            : [{ href: "/claim-business/", label: "Claim a business" }]),
+            : []),
         ...(admin ? [{ href: "/admin/", label: "Admin" }] : []),
       ]}
     >

@@ -151,7 +151,7 @@ export default async function P({ searchParams }: { searchParams: Promise<Record
       </Head>
       {!connected && (
         <div className="mb-5">
-          <Bad m="Tracking is not connected. Add SUPABASE_SECRET_KEY in Vercel to start recording visits. Nothing is being counted now." />
+          <Bad m="Tracking is not connected. Add SUPABASE_SECRET_KEY in HCode to start recording visits. Nothing is being counted now." />
         </div>
       )}
       <RangeForm from={s.from} to={s.to}>
@@ -229,7 +229,8 @@ export default async function P({ searchParams }: { searchParams: Promise<Record
       </div>
       {!g.known && (
         <p className="mb-4 rounded-lg bg-muted px-4 py-3 text-sm">
-          Locations come from Vercel after you deploy. They are not available on a local computer.
+          Visitor locations are not connected. Put the domain behind Cloudflare (free) and turn on “Add visitor location
+          headers” to see them.
         </p>
       )}
       <div className="grid gap-4 lg:grid-cols-3">
@@ -352,7 +353,7 @@ export default async function P({ searchParams }: { searchParams: Promise<Record
         <strong className="text-navy">Google Analytics 4:</strong>{" "}
         {GA_ID
           ? `connected (${GA_ID}). Open analytics.google.com for its reports.`
-          : "not connected. It is optional. Add NEXT_PUBLIC_GA_ID in Vercel to use it as well."}
+          : "not connected. It is optional. Add NEXT_PUBLIC_GA_ID in HCode to use it as well."}
       </p>
     </>
   );

@@ -305,4 +305,43 @@ describe.skipIf(!local)("who can do what", () => {
     ).toHaveLength(1);
     await root.from("newsletter_subscribers").delete().eq("email", "secret@example.test");
   });
+  it("reviews go live at once only when approval is off, and never with a link", async () => {
+    const { data: rules } = await root.from("website_settings").select("value").eq("key", "rules").single(),
+      { data: b } = await root.from("businesses").select("id").eq("status", "published").order("slug").range(40, 42),
+      write = async (i: number, body: string) =>
+        (
+          await visitor
+            .from("reviews")
+            .insert({
+              business_id: b![i].id,
+              user_id: visitorId,
+              author_name: "V",
+              rating: 5,
+              title: "Good",
+              body,
+              status: "approved",
+            })
+            .select("status")
+            .single()
+        ).data?.status;
+    expect(await write(0, "A long enough review of this place.")).toBe("pending");
+    expect(
+      (await visitor.from("website_settings").update({ value: {} }).eq("key", "rules").select("key")).data ?? [],
+    ).toEqual([]);
+    await root
+      .from("website_settings")
+      .update({ value: { ...rules!.value, review_approval: false } })
+      .eq("key", "rules");
+    expect(await write(1, "A long enough review of this place.")).toBe("approved");
+    expect(await write(2, "Buy cheap things at www.example.com today.")).toBe("pending");
+    await root.from("website_settings").update({ value: rules!.value }).eq("key", "rules");
+    await root
+      .from("reviews")
+      .delete()
+      .eq("user_id", visitorId)
+      .in(
+        "business_id",
+        b!.map((x) => x.id),
+      );
+  });
 });

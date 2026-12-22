@@ -14,7 +14,9 @@
   --color-amber: #f59e0b;
   --color-ok: #1b6b3a;
   --color-brand: #fa2c34;
-  --color-cream: #fff9ec;
+  --color-cream: #ffefd2;
+  --color-tint: #ffd6d4;
+  --color-deep: #8f0d14;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -214,4 +216,91 @@
 /* Bold Lucide icons everywhere. */
 svg.lucide {
   stroke-width: 2.6;
+}
+
+/* Dashboards: floating rounded cards on warm gray. Dialogs open outside .dash, so rules start at body. */
+body:has(.dash) {
+  background: #f1efeb;
+}
+body:has(.dash) {
+  & :is(h1, h2, h3) {
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+  & h1 {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    line-height: 1.15;
+  }
+  & .panel {
+    border-color: transparent;
+    border-radius: 1.75rem;
+    box-shadow: none;
+  }
+  & a.panel:hover {
+    border-color: var(--color-navy);
+  }
+  & .btn {
+    border-radius: 999px;
+    padding-inline: 1.15rem;
+  }
+  & .btn-primary {
+    background: var(--color-navy);
+  }
+  & .btn-primary:hover {
+    background: #000;
+  }
+  & .btn-outline {
+    border-color: transparent;
+    background: #fff;
+  }
+  & .panel .btn-outline,
+  & [role="dialog"] .btn-outline {
+    background: var(--muted);
+  }
+  & .btn-outline:hover {
+    background: #e6e1d8;
+  }
+  & .field {
+    border-radius: 0.95rem;
+  }
+  & .chip {
+    border-color: transparent;
+  }
+  & .panel .chip {
+    background: var(--muted);
+  }
+  & .chip:is([aria-pressed="true"], [aria-current="page"]) {
+    background: var(--color-navy);
+  }
+  & thead tr {
+    background: var(--muted);
+  }
+  & thead th {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--muted-foreground);
+  }
+  & thead th:first-child {
+    border-radius: 999px 0 0 999px;
+  }
+  & thead th:last-child {
+    border-radius: 0 999px 999px 0;
+  }
+  & [role="dialog"] {
+    border-radius: 1.75rem;
+  }
+}
+@layer components {
+  .icon-btn {
+    @apply grid size-10 shrink-0 place-items-center rounded-full text-navy transition-colors hover:bg-muted disabled:opacity-30;
+  }
+}
+@keyframes progress {
+  from {
+    transform: scaleX(0.05);
+  }
+  to {
+    transform: scaleX(0.95);
+  }
 }

@@ -192,6 +192,12 @@ export async function saveSetting(key: string, value: V): Promise<Result> {
   const urls = [...(key === "social" ? Object.values(value) : [])].filter(Boolean) as string[];
   if (urls.some((u) => !/^https?:\/\/\S+\.\S+/.test(u)))
     return { ok: false, message: "Social links must start with https://." };
+  if (key === "home" && Array.isArray(value.tiles)) {
+    const t = value.tiles as { label: string; href: string; icon: string }[];
+    if (t.length > 18) return { ok: false, message: "Use up to 18 tiles." };
+    if (t.some((x) => !x.label?.trim() || !/^(\/(?!\/)|https:\/\/)\S*$/.test(x.href ?? "")))
+      return { ok: false, message: "Each tile needs a name and an address that starts with / or https://." };
+  }
   const { error } = await (await userDb()).from("website_settings").upsert({ key, value, is_public: true });
   if (error) return say(error);
   if (key === "home" && Array.isArray(value.featured_businesses)) {

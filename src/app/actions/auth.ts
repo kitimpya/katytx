@@ -14,7 +14,7 @@ const safe = (n: unknown) => {
 const origin = async () => {
   const h = await headers(),
     o = h.get("origin");
-  return o && (o === SITE || process.env.NODE_ENV !== "production" || o.endsWith(".vercel.app")) ? o : SITE;
+  return o && (o === SITE || process.env.NODE_ENV !== "production") ? o : SITE;
 };
 const email = z.email("Enter a valid email address.");
 export async function signIn(_: Result | null, f: FormData): Promise<Result> {

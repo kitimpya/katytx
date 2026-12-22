@@ -16,12 +16,37 @@ export default async function L({ children }: { children: React.ReactNode }) {
     ]);
   const n = (o ?? {}) as Record<string, number>,
     i = (label: string, icon: string, key: string, badge?: number) => ({ href: `/admin/${key}/`, label, icon, badge });
+  const parts: [string, number][] = [
+      ["/admin/businesses/?status=pending", n.pending_businesses ?? 0],
+      ["/admin/reviews/", (n.pending_reviews ?? 0) + (n.pending_replies ?? 0)],
+      ["/admin/claims/", n.pending_claims ?? 0],
+      ["/admin/submissions/", n.pending_submissions ?? 0],
+    ],
+    waiting = parts.reduce((a, [, x]) => a + x, 0),
+    todo = parts.find(([, x]) => x)?.[0] ?? "/admin/submissions/";
   return (
     <Shell
       title={me.roles.includes("super_admin") ? "Super administrator" : "Administrator"}
       name={me.name}
       avatar={me.avatar}
       unread={unread ?? 0}
+      search={{ action: "/admin/businesses/", placeholder: "Search businesses" }}
+      cta={{ href: "/admin/businesses/new/", label: "Add business" }}
+      assist={
+        waiting
+          ? {
+              title: "Waiting for you",
+              text: `${waiting} ${waiting === 1 ? "item needs" : "items need"} your decision.`,
+              href: todo,
+              action: "Review now",
+            }
+          : {
+              title: "All caught up",
+              text: "Nothing is waiting for approval. Good time to add photos.",
+              href: "/admin/businesses/",
+              action: "Open listings",
+            }
+      }
       switches={[
         { href: "/", label: "View website" },
         ...(me.roles.includes("business_owner") ? [{ href: "/dashboard/business/", label: "My businesses" }] : []),
@@ -50,7 +75,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
         i("Newsletter", "Mail", "newsletter"),
         i("Submissions", "Inbox", "submissions", n.pending_submissions),
         i("Import and Export", "FileSpreadsheet", "import"),
-        i("Website Settings", "Settings", "settings"),
+        { ...i("Website Settings", "Settings", "settings"), foot: true },
         i("Activity Logs", "History", "logs"),
       ]}
     >

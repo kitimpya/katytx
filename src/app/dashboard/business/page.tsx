@@ -1,5 +1,18 @@
+import {
+  BadgeCheck,
+  Camera,
+  Clock,
+  Eye,
+  Heart,
+  MessageSquare,
+  MousePointerClick,
+  PenLine,
+  Phone,
+  Store,
+  Tags,
+} from "lucide-react";
 import Link from "next/link";
-import { Card, Head, None, Stat } from "@/components/dash/kit";
+import { Card, Head, Hero, None, Stat, Steps } from "@/components/dash/kit";
 import { fmtDate, num } from "@/lib/format";
 import { owned } from "@/lib/owner";
 import { change, previous, span } from "@/lib/ranges";
@@ -33,6 +46,12 @@ export default async function P() {
     ),
     sum = (k: string, w: "a" | "p" = "a") => reps.reduce((t, r) => t + Number(r[w]?.[k] ?? 0), 0),
     act = (w: "a" | "p" = "a") => sum("website", w) + sum("phone", w) + sum("directions", w) + sum("booking", w),
+    daily = [...Array(7).keys()].map((k) =>
+      reps.reduce(
+        (t, r) => t + Number((r.a?.daily as unknown as { views: number }[] | undefined)?.slice(-7)[k]?.views ?? 0),
+        0,
+      ),
+    ),
     ids = list.map((b) => b.id),
     [{ data: i }, { data: r }] = await Promise.all([
       db
@@ -49,20 +68,140 @@ export default async function P() {
         .order("created_at", { ascending: false })
         .limit(5),
     ]);
+  const first = list[0],
+    { data: x } = await db
+      .from("businesses")
+      .select(
+        "id,name,slug,summary,description,phone,website,logo_url,cover_url,verified,status,rating_avg,rating_count,business_locations(address,zip_code,business_hours(id)),business_images(id),business_services(id)",
+      )
+      .eq("id", first.id)
+      .single(),
+    q = `?business=${first.id}`,
+    loc = x?.business_locations?.[0],
+    steps = x
+      ? [
+          { label: "Claimed", sub: "It is yours", done: true, icon: Store, href: "/dashboard/business/list/" },
+          {
+            label: "Description",
+            sub: x.description || x.summary ? "Written" : "Say what you do",
+            done: !!(x.description || x.summary),
+            icon: PenLine,
+            href: `/dashboard/business/information/${q}`,
+          },
+          {
+            label: "Contact",
+            sub: x.phone ? "Phone added" : "Add your phone",
+            done: !!x.phone,
+            icon: Phone,
+            href: `/dashboard/business/information/${q}`,
+          },
+          {
+            label: "Hours",
+            sub: loc?.business_hours?.length ? "Added" : "When are you open?",
+            done: !!loc?.business_hours?.length,
+            icon: Clock,
+            href: `/dashboard/business/hours/${q}`,
+          },
+          {
+            label: "Photos",
+            sub: x.cover_url || x.business_images.length ? "Added" : "Add 3 or more",
+            done: !!(x.cover_url || x.business_images.length),
+            icon: Camera,
+            href: `/dashboard/business/photos/${q}`,
+          },
+          {
+            label: "Services",
+            sub: x.business_services.length ? `${x.business_services.length} listed` : "List what you sell",
+            done: x.business_services.length > 0,
+            icon: Tags,
+            href: `/dashboard/business/services/${q}`,
+          },
+          {
+            label: "Verified",
+            sub: x.verified ? "Checked by us" : "We check this",
+            done: x.verified,
+            icon: BadgeCheck,
+            href: `/dashboard/business/information/${q}`,
+          },
+        ]
+      : [],
+    pic = x?.cover_url ?? x?.logo_url;
   return (
     <>
-      <Head title="Overview" sub="Last 30 days, all your listings together.">
-        <Link className="btn btn-outline" href="/dashboard/business/analytics/">
-          Full report
-        </Link>
-      </Head>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Profile views" value={num(sum("views"))} delta={change(sum("views"), sum("views", "p"))} />
-        <Stat label="Calls, clicks and directions" value={num(act())} delta={change(act(), act("p"))} />
-        <Stat label="Inquiries" value={num(sum("inquiries"))} href="/dashboard/business/inquiries/" />
-        <Stat label="Saves" value={num(sum("saves"))} />
+      <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
+        <Hero
+          image={
+            pic ? (
+              <img src={pic} alt="" className={x?.cover_url ? "size-full object-cover" : "max-h-40 p-4"} />
+            ) : (
+              <Store className="size-16 text-primary" aria-hidden />
+            )
+          }
+          tags={[
+            list.length > 1 ? `${list.length} listings` : "Business owner",
+            x?.verified ? "Verified" : "Not verified yet",
+          ]}
+          first="Your listing"
+          second={first.name}
+          line={[
+            loc?.address,
+            loc?.zip_code,
+            x?.rating_count ? `${x.rating_avg} stars from ${x.rating_count}` : "No reviews yet",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        >
+          <Link className="btn bg-navy text-white hover:bg-black" href={`/dashboard/business/information/${q}`}>
+            <PenLine className="size-4" aria-hidden />
+            Edit listing
+          </Link>
+          {x?.status === "published" && (
+            <Link className="btn btn-outline" href={`/business/${x.slug}/`}>
+              View page
+            </Link>
+          )}
+          <Link className="btn btn-outline" href="/dashboard/business/analytics/">
+            Full report
+          </Link>
+        </Hero>
+        <div className="grid grid-cols-2 gap-4">
+          <Stat
+            label="Profile views"
+            value={num(sum("views"))}
+            delta={change(sum("views"), sum("views", "p"))}
+            hint="Last 30 days"
+            icon={Eye}
+            bars={daily}
+          />
+          <Stat
+            label="Calls and clicks"
+            value={num(act())}
+            delta={change(act(), act("p"))}
+            hint="Last 30 days"
+            icon={MousePointerClick}
+          />
+          <Stat label="Saved by visitors" value={num(sum("saves"))} hint="Last 30 days" icon={Heart} tone="cream" />
+          <Stat
+            label="Inquiries"
+            value={num(sum("inquiries"))}
+            hint="Read and reply"
+            icon={MessageSquare}
+            tone="dark"
+            href="/dashboard/business/inquiries/"
+          />
+        </div>
       </div>
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      {steps.length > 0 && (
+        <div className="mt-4">
+          <Steps
+            title="Finish your listing"
+            tag={first.name}
+            side={`${steps.filter((k) => k.done).length} of ${steps.length} done`}
+            steps={steps}
+          />
+        </div>
+      )}
+      <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <Card
           title="My listings"
           action={

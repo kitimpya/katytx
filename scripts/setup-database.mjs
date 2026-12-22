@@ -10,11 +10,9 @@ if (!url) {
   process.exit(1);
 }
 const local = /127\.0\.0\.1|localhost/.test(url);
-const caFile = process.env.DATABASE_CA_FILE || "supabase-ca.crt";
+const caFile = process.env.DATABASE_CA_FILE || "certs/supabase-ca.crt";
 if (!local && !existsSync(caFile)) {
-  console.error(
-    `Missing ${caFile}. In Supabase: Database > Settings > SSL Configuration > Download certificate. Save it in this folder as ${caFile}. It proves that your password goes to the real Supabase server.`,
-  );
+  console.error(`Missing ${caFile}. It proves that your password goes to the real Supabase server.`);
   process.exit(1);
 }
 const db = new pg.Client({

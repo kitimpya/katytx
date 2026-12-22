@@ -26,14 +26,18 @@ Added after the first build:
 - Spanish switch in the header and footer
 - Phone menu bar that hides when you scroll down and returns when you scroll up
 - Original Texas ranch scene in the footer
+- New dashboard design for administrators, business owners and members
+- On/off setting for review approval, and homepage tiles you can edit in Admin
+- Static search page, loading placeholders and a progress bar
+- Hosting on HCode, with automatic database setup on the first start
 - Super administrator, who alone can add or remove administrators
 - Two-step sign-in now protects every account, not only administrators
 
 ### Test results
 
-- 35 logic and permission tests: pass
+- 36 logic and permission tests: pass
 - 115 browser checks across all four dashboards: pass
-- 45 browser checks of accounts, brand page, Spanish, phone menu bar and newsletter: pass. The newsletter was tested against a stand-in for Resend, so no real email has been sent yet
+- 48 browser checks of accounts, brand page, Spanish, phone menu bar and newsletter: pass. The newsletter was tested against a stand-in for Resend, so no real email has been sent yet
 - Every public page crawled: no broken links, duplicate titles or missing descriptions
 - Lighthouse, simulated mobile: performance 94 to 99, accessibility 100, SEO 100
 
@@ -54,12 +58,11 @@ Added after the first build:
 | Texas average gas price | `EIA_API_KEY` (free) | Visitors type the price |
 | Google Analytics 4 | `NEXT_PUBLIC_GA_ID` | The built-in analytics works without it |
 | Sending the newsletter | `RESEND_API_KEY`, `NEWSLETTER_FROM` | Sign-ups are saved. Admin shows "Email is not connected" |
-| Visitor locations | None, comes from Vercel | Empty on a local computer |
+| Visitor locations | Cloudflare location headers | Reports say they are not connected |
 
 ## Known limits
 
 - Spanish covers menus, headings, forms, categories and short descriptions. Long guides, legal pages, business descriptions and the dashboards stay in English. Spanish pages are not separate pages for Google.
-- In one of five test runs, an archived listing was still visible half a second after saving. It did not happen again in 14 targeted tries. If a change does not show, reload once.
 - Large CSV files import in small groups. Keep the tab open.
 - Text that contains a table opens as HTML in the editor, to keep the table intact.
 - "Open now" appears on a business page, in search and after you filter. Stored category pages leave it out because it could be out of date.

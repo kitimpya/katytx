@@ -148,6 +148,28 @@ ok("a scanner opening the link does not unsubscribe", (await sub()).status === "
 await n.request.post(off);
 ok("one-click unsubscribe works", (await sub()).status === "unsubscribed");
 await root.from("newsletter_subscribers").delete().eq("email", who);
+// Homepage tiles and the review setting
+await a.goto(B + "/admin/settings/");
+await a.waitForTimeout(800);
+await a.getByLabel("Name of tile 1", { exact: true }).fill("Find a ZIP");
+await a.getByRole("button", { name: "Remove Katy Map" }).click();
+await a.getByRole("button", { name: "Save homepage" }).click();
+await a.getByText("Saved").first().waitFor();
+await a.waitForTimeout(500);
+await a.goto(B + "/");
+const tiles = await a.locator("section[aria-label='Popular categories'] li").allInnerTexts();
+ok("tiles can be changed", tiles.length === 11 && tiles[0].trim() === "Find a ZIP", tiles.join());
+await a.goto(B + "/admin/settings/");
+await a.waitForTimeout(800);
+ok("review approval is on by default", await a.getByLabel("New reviews wait for my approval").isChecked());
+await a.getByRole("button", { name: "Use the original 12" }).click();
+await a.getByRole("button", { name: "Save homepage" }).click();
+await a.getByText("Saved").first().waitFor();
+// Search page
+await n.goto(B + "/search/?q=tacos");
+await n.getByRole("heading", { name: "Results for" }).waitFor();
+await n.locator("main .panel a[href^='/business/']").first().waitFor();
+ok("static search page shows results", true);
 // Super administrator by email address
 const db = new pg.Client({ connectionString: "postgresql://postgres:postgres@127.0.0.1:54322/postgres" }),
   boss = `boss-${Date.now()}@example.test`;

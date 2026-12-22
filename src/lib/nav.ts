@@ -120,3 +120,18 @@ export const FOOTER = [
   c("Editorial Policy", "/editorial-policy/"),
   c("Sitemap", "/sitemap/"),
 ];
+/** Homepage tiles until an administrator changes them. */
+export const TILES = [
+  { href: "/zip-codes/", icon: "MapPin", label: "ZIP Codes" },
+  { href: "/map/", icon: "Map", label: "Katy Map" },
+  { href: "/restaurants/", icon: "UtensilsCrossed", label: "Restaurants" },
+  { href: "/things-to-do/", icon: "FerrisWheel", label: "Things to Do" },
+  { href: "/things-to-do/parks/", icon: "Trees", label: "Parks" },
+  { href: "/schools/", icon: "GraduationCap", label: "Schools" },
+  { href: "/events/", icon: "CalendarDays", label: "Events" },
+  { href: "/shopping/", icon: "ShoppingBag", label: "Shopping" },
+  { href: "/travel/hotels/", icon: "Hotel", label: "Hotels" },
+  { href: "/prayer-times/", icon: "Moon", label: "Prayer Times" },
+  { href: "/jobs/", icon: "Briefcase", label: "Jobs" },
+  { href: "/directory/", icon: "Wrench", label: "Local Services" },
+];

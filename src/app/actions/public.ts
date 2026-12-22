@@ -1,4 +1,5 @@
 "use server";
+import { updateTag } from "next/cache";
 import { getSettings } from "@/lib/data";
 import { katyToIso, slugify } from "@/lib/format";
 import { getMe } from "@/lib/auth";
@@ -192,11 +193,22 @@ export async function submitReview(business: string, v: V): Promise<Result> {
   const { error } = old
     ? await db.from("reviews").update(p.data).eq("id", old.id)
     : await db.from("reviews").insert({ business_id: business, user_id: m.me.id, author_name: m.me.name, ...p.data });
+  const done = async (what: string): Promise<Result> => {
+    const { data } = await db
+      .from("reviews")
+      .select("status")
+      .eq("business_id", business)
+      .eq("user_id", m.me.id)
+      .maybeSingle();
+    if (data?.status !== "approved") return { ok: true, message: `Thank you. ${what} will appear after we check it.` };
+    updateTag("content");
+    return { ok: true, message: `Thank you. ${what} is live.` };
+  };
   return error
     ? error.code === "42501"
       ? { ok: false, message: "You cannot review a business you manage." }
       : FAIL
-    : { ok: true, message: old ? "Your updated review is waiting for approval." : undefined };
+    : done(old ? "Your updated review" : "Your review");
 }
 export async function reportReview(review: string, reason: string): Promise<Result> {
   const m = await member();

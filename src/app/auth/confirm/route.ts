@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { go } from "@/lib/go";
 import { userDb } from "@/lib/supabase/server";
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams,
@@ -14,5 +15,5 @@ export async function GET(req: NextRequest) {
     : th && type
       ? await db.auth.verifyOtp({ token_hash: th, type })
       : { error: true as const };
-  return NextResponse.redirect(new URL(error ? "/login/?error=link" : next, req.url));
+  return NextResponse.redirect(go(req, error ? "/login/?error=link" : next));
 }

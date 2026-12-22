@@ -47,7 +47,7 @@ export default async function P() {
             ))}
           </ul>
           <p className="mt-3 text-sm">
-            These are set as environment variables in Vercel. Featured categories are chosen in{" "}
+            These are set as environment variables in HCode. Featured categories are chosen in{" "}
             <Link className="text-primary underline" href="/admin/categories/">
               Categories
             </Link>

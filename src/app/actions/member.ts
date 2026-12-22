@@ -1,4 +1,5 @@
 "use server";
+import { SB_URL } from "@/lib/env";
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -175,7 +176,7 @@ export async function saveOwnerBusiness(id: string, v: V): Promise<Result> {
       })
       .safeParse(noNulls(v));
   if (!p.success) return issues(p.error);
-  const own = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/`;
+  const own = `${SB_URL}/storage/v1/object/public/media/`;
   if ([p.data.logo_url, p.data.cover_url].some((u) => u && !u.startsWith(own)))
     return { ok: false, message: "Upload images here instead of linking to them." };
   const db = await userDb(),

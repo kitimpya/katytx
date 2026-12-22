@@ -28,7 +28,7 @@ export function Footer({ s }: { s: Settings }) {
     social = Object.entries(s.social).filter(([, u]) => safeUrl(u));
   return (
     <footer className="mt-20 bg-navy text-[#E6E2DB]">
-      <div className="overflow-hidden border-t border-border bg-cream text-foreground">
+      <div className="overflow-hidden border-t border-border bg-[#FFF9EC] text-foreground">
         <div className="wrap grid items-center gap-6 pt-12 pb-6 md:grid-cols-2 md:gap-14">
           <div>
             <h2 className="text-3xl font-extrabold sm:text-4xl">What is on in Katy, by email</h2>

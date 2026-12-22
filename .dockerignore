@@ -1,0 +1,10 @@
+.git
+node_modules
+.next
+.env
+.env.local
+supabase/.temp
+supabase/.branches
+tests
+docs
+scripts/brand

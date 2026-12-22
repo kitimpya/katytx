@@ -62,7 +62,8 @@ export async function POST(req: Request) {
   if (/^\/(admin|dashboard|login)/.test(p.data.path)) return new Response(null, { status: 204 });
   if (!(await allow("track", 600, 3600))) return new Response(null, { status: 429 });
   const c = channelOf(p.data.referrer ?? "", p.data.query ?? "", h.get("host") ?? ""),
-    city = h.get("x-vercel-ip-city");
+    // Cloudflare adds these when it stands in front of the site. Without it, locations stay empty.
+    city = h.get("cf-ipcity");
   const { error } = await db.rpc("track", {
     s: {
       visitor: p.data.visitor,
@@ -72,8 +73,8 @@ export async function POST(req: Request) {
       screen: p.data.screen,
       channel: c.channel,
       referrer_host: c.host,
-      country: h.get("x-vercel-ip-country"),
-      region: h.get("x-vercel-ip-country-region"),
+      country: h.get("cf-ipcountry"),
+      region: h.get("cf-region-code"),
       city: city ? decodeURIComponent(city) : null,
       device: ua.device,
       browser: ua.browser,

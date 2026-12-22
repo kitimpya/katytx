@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmtDate } from "@/lib/format";
 type D = Record<string, string | number>;
-const C = ["#CF1820", "#FA2C34", "#B45309"];
+const C = ["#CF1820", "#17171A", "#D97706"];
 export function Trend({
   data,
   series,

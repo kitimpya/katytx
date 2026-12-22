@@ -1,0 +1,25 @@
+# HCode: choose Dockerfile, root "/", port 80. All settings are read when the container starts, so no build arguments are needed.
+FROM node:22-alpine AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+COPY scripts/copy-map-worker.mjs scripts/
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN npm run build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=80
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+COPY --from=build /app/supabase/migrations ./supabase/migrations
+COPY --from=build /app/supabase/seed ./supabase/seed
+COPY --from=build /app/certs ./certs
+COPY --from=build /app/scripts/start.mjs /app/scripts/setup-database.mjs ./scripts/
+# The database setup needs one library that the website itself does not use.
+RUN cd scripts && npm init -y >/dev/null && npm install --no-audit --no-fund pg@8
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD wget -qO- http://127.0.0.1:${PORT}/robots.txt >/dev/null || exit 1
+CMD ["node", "scripts/start.mjs"]

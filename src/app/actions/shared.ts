@@ -1,4 +1,5 @@
 "use server";
+import { SB_URL } from "@/lib/env";
 import { updateTag } from "next/cache";
 import { getMe } from "@/lib/auth";
 import { allow } from "@/lib/limit";
@@ -124,7 +125,7 @@ export async function saveServices(
   return { ok: true };
 }
 export async function saveGallery(biz: string, items: { url: string; alt: string }[]): Promise<Result> {
-  const own = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/media/`;
+  const own = `${SB_URL}/storage/v1/object/public/media/`;
   if (items.some((x) => !x.url.startsWith(own)))
     return { ok: false, message: "Upload photos here instead of linking to them." };
   const db = await userDb(),

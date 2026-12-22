@@ -303,6 +303,7 @@ export type Business = {
   business_services: { id: string; name: string; description: string | null; price: string | null }[];
   reviews: Review[];
 };
+export type Tile = { label: string; href: string; icon: string };
 export type Settings = {
   site: { name: string; tagline: string; contact_email: string; phone: string; logo_url: string; favicon_url: string };
   home: {
@@ -312,11 +313,18 @@ export type Settings = {
     hero_credit: string;
     featured_businesses: string[];
     featured_articles: string[];
+    /** Category tiles under the search bar. Null uses the built-in ones. */
+    tiles?: Tile[] | null;
   };
   social: Record<string, string>;
   nav: { items: { label: string; href: string; children?: { label: string; href: string }[] }[] | null };
   footer: { links: { label: string; href: string }[] | null };
   /** Postal address printed under every newsletter. */
   newsletter?: { address: string };
-  rules: { registration_open: boolean; business_submissions_open: boolean; event_submissions_open: boolean };
+  rules: {
+    review_approval?: boolean;
+    registration_open: boolean;
+    business_submissions_open: boolean;
+    event_submissions_open: boolean;
+  };
 };

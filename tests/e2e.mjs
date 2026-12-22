@@ -270,6 +270,11 @@ await step("admin", async () => {
   }
   for (const u of pages.filter((x) => /^(cat|nei|zip|att|sch|eve|job|emp|dea|art|pag)/.test(x))) {
     const r = await go(p, `/admin/${u}new/`);
+    await p
+      .getByRole("button", { name: "Save", exact: true })
+      .first()
+      .waitFor({ timeout: 8000 })
+      .catch(() => {});
     ok(
       `form /admin/${u}new/`,
       r.status() === 200 && (await p.getByRole("button", { name: "Save", exact: true }).count()) === 1,

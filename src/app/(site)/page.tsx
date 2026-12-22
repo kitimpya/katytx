@@ -21,6 +21,7 @@ import {
   upcoming,
 } from "@/lib/data";
 import { SITE } from "@/lib/env";
+import { TILES } from "@/lib/nav";
 import { katyToday, safeUrl } from "@/lib/format";
 import { JsonLd, meta } from "@/lib/seo";
 export const revalidate = 3600;
@@ -32,20 +33,6 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/",
   });
 }
-const POP = [
-  ["/zip-codes/", "MapPin", "ZIP Codes"],
-  ["/map/", "Map", "Katy Map"],
-  ["/restaurants/", "UtensilsCrossed", "Restaurants"],
-  ["/things-to-do/", "FerrisWheel", "Things to Do"],
-  ["/things-to-do/parks/", "Trees", "Parks"],
-  ["/schools/", "GraduationCap", "Schools"],
-  ["/events/", "CalendarDays", "Events"],
-  ["/shopping/", "ShoppingBag", "Shopping"],
-  ["/travel/hotels/", "Hotel", "Hotels"],
-  ["/prayer-times/", "Moon", "Prayer Times"],
-  ["/jobs/", "Briefcase", "Jobs"],
-  ["/directory/", "Wrench", "Local Services"],
-];
 export default async function Home() {
   const [s, att, hoods, ev, counts, feat, art, fresh] = await Promise.all([
       getSettings(),
@@ -123,10 +110,10 @@ export default async function Home() {
         {s.home.hero_credit && <p className="absolute right-3 bottom-2 text-xs text-white">{s.home.hero_credit}</p>}
       </section>
       <div className="wrap">
-        <section className="relative z-10 -mt-6" aria-label="Popular categories">
+        <section className="relative z-10 -mt-6" aria-label="Popular categories" hidden={s.home.tiles?.length === 0}>
           <ul className="panel grid grid-cols-3 divide-border overflow-hidden sm:grid-cols-4 lg:grid-cols-6">
-            {POP.map(([u, i, l]) => (
-              <li key={u}>
+            {(s.home.tiles ?? TILES).map(({ href: u, icon: i, label: l }) => (
+              <li key={u + l}>
                 <Link
                   href={u}
                   className="flex flex-col items-center gap-2 px-2 py-5 text-center text-sm font-semibold text-navy transition-colors hover:bg-accent"

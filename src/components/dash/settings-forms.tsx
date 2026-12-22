@@ -6,6 +6,7 @@ import type { Settings } from "@/lib/types";
 import { Act } from "./action";
 import { ImageInput } from "./image-input";
 import { Card } from "./kit";
+import { TileEditor } from "./tile-editor";
 const T = ({ l, v, s, area, h }: { l: string; v: string; s: (x: string) => void; area?: boolean; h?: string }) => (
   <label className="block text-sm font-semibold text-navy">
     {l}
@@ -107,6 +108,7 @@ export function SettingsForms({
             </div>
             <T l="Photo credit" v={home.hero_credit} s={(x) => setHome({ ...home, hero_credit: x })} />
           </div>
+          <TileEditor value={home.tiles} onChange={(tiles) => setHome({ ...home, tiles })} />
           <div>
             <p className="text-sm font-semibold text-navy">Featured businesses</p>
             <ul className="my-2 flex flex-wrap gap-2">
@@ -240,10 +242,11 @@ export function SettingsForms({
           </Act>
         </div>
       </Card>
-      <Card title="Registration and submissions">
+      <Card title="Registration, reviews and submissions">
         <div className="space-y-1">
           {(
             [
+              ["review_approval", "New reviews wait for my approval"],
               ["registration_open", "Visitors can create accounts"],
               ["business_submissions_open", "Visitors can suggest businesses"],
               ["event_submissions_open", "Visitors can submit events"],
@@ -253,7 +256,7 @@ export function SettingsForms({
               <input
                 type="checkbox"
                 className="size-5 accent-[#CF1820]"
-                checked={rules[k]}
+                checked={rules[k] ?? true}
                 onChange={(e) => setRules({ ...rules, [k]: e.target.checked })}
               />
               {l}
@@ -261,7 +264,8 @@ export function SettingsForms({
           ))}
         </div>
         <p className="mt-2 text-sm text-muted-foreground">
-          Reviews and submissions always wait for your approval. This is enforced in the database.
+          Without approval, reviews go live at once, except those with a link. Listings, events, jobs and offers always
+          wait for you.
         </p>
         <div className="mt-4">
           <Act primary run={() => saveSetting("rules", rules)}>

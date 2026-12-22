@@ -35,7 +35,12 @@ const DEFAULTS: T.Settings = {
   social: {},
   nav: { items: null },
   footer: { links: null },
-  rules: { registration_open: true, business_submissions_open: true, event_submissions_open: true },
+  rules: {
+    review_approval: true,
+    registration_open: true,
+    business_submissions_open: true,
+    event_submissions_open: true,
+  },
 };
 export const getSettings = cached(
   "settings",

@@ -2,7 +2,7 @@
 
 Local guide and business directory for Katy, Texas. Next.js, TypeScript, Tailwind CSS, Supabase and MapLibre.
 
-- **Put it online:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Supabase, GitHub, Vercel, administrator account)
+- **Put it online:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Supabase, HCode, administrator account)
 - **What is finished and what is left:** [PROJECT_STATUS.md](PROJECT_STATUS.md)
 
 ## Run it on your computer
@@ -30,7 +30,7 @@ Password for all: `local-test-only-1`
 
 | Command | What it does |
 | --- | --- |
-| `npm run setup` | Creates the database in a new Supabase project |
+| `npm run setup` | Creates the database in a new Supabase project. On HCode this runs by itself when `DATABASE_URL` is set |
 | `npm run make-admin -- you@example.com` | Makes a registered person an administrator |
 | `npm run typecheck`, `npm run lint`, `npm test` | Code checks, logic tests and permission tests |
 | `npm run test:e2e` | Browser test of every main workflow. Run `db:reset`, `build` and `start` first |
