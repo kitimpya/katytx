@@ -229,8 +229,7 @@ export default async function P({ searchParams }: { searchParams: Promise<Record
       </div>
       {!g.known && (
         <p className="mb-4 rounded-lg bg-muted px-4 py-3 text-sm">
-          Visitor locations are not connected. Put the domain behind Cloudflare (free) and turn on “Add visitor location
-          headers” to see them.
+          Visitor locations are not connected, so these figures stay empty.
         </p>
       )}
       <div className="grid gap-4 lg:grid-cols-3">

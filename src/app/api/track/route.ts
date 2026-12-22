@@ -61,9 +61,7 @@ export async function POST(req: Request) {
   if (!p.success) return Response.json({ error: "Invalid event" }, { status: 400 });
   if (/^\/(admin|dashboard|login)/.test(p.data.path)) return new Response(null, { status: 204 });
   if (!(await allow("track", 600, 3600))) return new Response(null, { status: 429 });
-  const c = channelOf(p.data.referrer ?? "", p.data.query ?? "", h.get("host") ?? ""),
-    // Cloudflare adds these when it stands in front of the site. Without it, locations stay empty.
-    city = h.get("cf-ipcity");
+  const c = channelOf(p.data.referrer ?? "", p.data.query ?? "", h.get("host") ?? "");
   const { error } = await db.rpc("track", {
     s: {
       visitor: p.data.visitor,
@@ -73,9 +71,6 @@ export async function POST(req: Request) {
       screen: p.data.screen,
       channel: c.channel,
       referrer_host: c.host,
-      country: h.get("cf-ipcountry"),
-      region: h.get("cf-region-code"),
-      city: city ? decodeURIComponent(city) : null,
       device: ua.device,
       browser: ua.browser,
       os: ua.os,

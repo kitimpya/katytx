@@ -62,7 +62,6 @@ Only you can add or remove other administrators, in Admin > Users.
 ## 7. After launch
 
 - Add the site to Google Search Console and submit `https://explorekatytx.com/sitemap.xml`.
-- To see visitor countries and cities, put the domain behind Cloudflare (free) and turn on **Add visitor location headers** under Rules > Settings.
 - Turn on daily backups in Supabase (paid plan), or export your listings to CSV each week.
 - After each push to GitHub, press **Redeploy** in HCode.
 - Run one copy of the site. With two or more, a saved change can take up to an hour to show on the others.

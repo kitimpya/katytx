@@ -58,7 +58,7 @@ Added after the first build:
 | Texas average gas price | `EIA_API_KEY` (free) | Visitors type the price |
 | Google Analytics 4 | `NEXT_PUBLIC_GA_ID` | The built-in analytics works without it |
 | Sending the newsletter | `RESEND_API_KEY`, `NEWSLETTER_FROM` | Sign-ups are saved. Admin shows "Email is not connected" |
-| Visitor locations | Cloudflare location headers | Reports say they are not connected |
+| Visitor locations | Needs a location source, none chosen | Reports say they are not connected |
 
 ## Known limits
 
