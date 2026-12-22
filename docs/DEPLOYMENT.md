@@ -13,8 +13,9 @@ Allow about an hour. You need accounts at Supabase, GitHub and Vercel, and Node.
    cp .env.example .env.local
    ```
 
-4. In `.env.local`, fill in `DATABASE_URL` with that URI, then the Supabase address, publishable key and secret key from **Project Settings > API Keys**.
-5. Run `npm run setup`. It creates the tables, security rules and starting data. It is safe to run twice.
+4. In `.env.local`, put your own email in `SUPER_ADMIN_EMAIL`. Then fill in `DATABASE_URL` with that URI, then the Supabase address, publishable key and secret key from **Project Settings > API Keys**.
+5. In Supabase, open **Database > Settings > SSL Configuration** and download the certificate. Save it in the project folder as `supabase-ca.crt`.
+6. Run `npm run setup`. It creates the tables, security rules and starting data. It is safe to run twice.
 
 ### Sign-in settings (Authentication)
 
@@ -28,11 +29,10 @@ Allow about an hour. You need accounts at Supabase, GitHub and Vercel, and Node.
 ## 2. GitHub
 
 ```bash
-git remote add origin https://github.com/YOUR-NAME/explore-katy-tx.git
-git push -u origin main
+git clone https://github.com/kitimpya/katytx.git
 ```
 
-Make the repository private. `.env.local` is never uploaded.
+The code is already there. The repository is public, so anyone can read it. To hide it, open **Settings > General > Danger Zone > Change visibility**. `.env.local` is never uploaded.
 
 ## 3. Vercel
 
@@ -51,13 +51,23 @@ Make the repository private. `.env.local` is never uploaded.
 
 `vercel.json` runs the server code in London, next to your Supabase project. If you ever move the database, change that region too. Vercel's free plan is for non-commercial use, so check its terms before you earn money from the site.
 
-## 4. Your administrator account
+## 4. Your super administrator account
 
-1. Register on the live site and confirm your email.
-2. On your computer: `npm run make-admin -- you@example.com`
-3. Sign in, open `/admin/`, then turn on **Two-step sign-in** in Profile Settings. After that, the database itself refuses administrator work without the second step.
+1. Register on the live site with the address you put in `SUPER_ADMIN_EMAIL`, then confirm your email. You are super administrator from that moment.
+2. Sign in, open `/admin/`, then turn on **Two-step sign-in** in Profile Settings. After that, nothing private opens without the code.
 
-## 5. After launch
+Only you can add or remove other administrators, in Admin > Users. If you skipped `SUPER_ADMIN_EMAIL`, register first, then run `npm run make-admin -- you@example.com`.
+
+## 5. Newsletter
+
+Sign-ups are saved from the first day. To send:
+
+1. Add your domain in [Resend](https://resend.com) and wait until it is verified.
+2. In Vercel, add `RESEND_API_KEY` and `NEWSLETTER_FROM`, for example `Explore Katy TX <news@explorekatytx.com>`, then redeploy.
+3. In Admin > Newsletter, add your postal address. U.S. law requires one in every newsletter.
+4. Press **Email a confirmation link to people waiting**. Only confirmed people get the newsletter.
+
+## 6. After launch
 
 - Add the site to Google Search Console and submit `https://explorekatytx.com/sitemap.xml`.
 - In Admin, open Website Settings and set your contact email. The default, info@explorekatytx.com, must exist before you use it.

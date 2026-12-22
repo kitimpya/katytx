@@ -161,6 +161,8 @@ export async function decideSubmission(id: string, approve: boolean, note: strin
 }
 export async function setRole(user: string, role: string, on: boolean): Promise<Result> {
   const me = await requireAdmin();
+  if (role === "admin" && !me.roles.includes("super_admin"))
+    return { ok: false, message: "Only the super administrator can add or remove administrators." };
   if (!["admin", "business_owner"].includes(role)) return { ok: false, message: "Unknown role." };
   if (user === me.id && role === "admin" && !on)
     return { ok: false, message: "You cannot remove your own administrator role." };
@@ -185,7 +187,7 @@ export async function setSuspended(user: string, on: boolean): Promise<Result> {
 }
 export async function saveSetting(key: string, value: V): Promise<Result> {
   await requireAdmin();
-  if (!["site", "home", "social", "nav", "footer", "rules"].includes(key))
+  if (!["site", "home", "social", "nav", "footer", "rules", "newsletter"].includes(key))
     return { ok: false, message: "Unknown setting." };
   const urls = [...(key === "social" ? Object.values(value) : [])].filter(Boolean) as string[];
   if (urls.some((u) => !/^https?:\/\/\S+\.\S+/.test(u)))

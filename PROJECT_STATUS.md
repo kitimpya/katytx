@@ -18,12 +18,24 @@ Last updated December 23, 2026.
 
 Added from the Katy Magazine and keyword review: jobs hub with employer links, weather page, shopping, Buc-ee's and Katy Mills pages, hospitals, apartments, churches and other directory categories.
 
+Added after the first build:
+
+- New logo as vector files, brand page, and the logo's red and black across the site
+- Own bold map icon for each of the 90 business categories
+- Newsletter: sign-up with confirmation, unsubscribe, and writing and sending from Admin
+- Spanish switch in the header and footer
+- Phone menu bar that hides when you scroll down and returns when you scroll up
+- Original Texas ranch scene in the footer
+- Super administrator, who alone can add or remove administrators
+- Two-step sign-in now protects every account, not only administrators
+
 ### Test results
 
-- 30 logic and permission tests: pass
+- 35 logic and permission tests: pass
 - 115 browser checks across all four dashboards: pass
-- 1,635 public pages crawled: no broken links, duplicate titles or missing descriptions
-- Lighthouse, simulated mobile: performance 91 to 98, accessibility 100, SEO 100
+- 45 browser checks of accounts, brand page, Spanish, phone menu bar and newsletter: pass. The newsletter was tested against a stand-in for Resend, so no real email has been sent yet
+- Every public page crawled: no broken links, duplicate titles or missing descriptions
+- Lighthouse, simulated mobile: performance 94 to 99, accessibility 100, SEO 100
 
 ## Left for you
 
@@ -41,10 +53,13 @@ Added from the Katy Magazine and keyword review: jobs hub with employer links, w
 | Live driving routes in the distance tool | `ROUTING_URL` | Shows straight-line distance and says so. The four main city pages already have road distances |
 | Texas average gas price | `EIA_API_KEY` (free) | Visitors type the price |
 | Google Analytics 4 | `NEXT_PUBLIC_GA_ID` | The built-in analytics works without it |
+| Sending the newsletter | `RESEND_API_KEY`, `NEWSLETTER_FROM` | Sign-ups are saved. Admin shows "Email is not connected" |
 | Visitor locations | None, comes from Vercel | Empty on a local computer |
 
 ## Known limits
 
-- Large CSV files import at roughly 50 rows every few seconds. Keep the tab open.
+- Spanish covers menus, headings, forms, categories and short descriptions. Long guides, legal pages, business descriptions and the dashboards stay in English. Spanish pages are not separate pages for Google.
+- In one of five test runs, an archived listing was still visible half a second after saving. It did not happen again in 14 targeted tries. If a change does not show, reload once.
+- Large CSV files import in small groups. Keep the tab open.
 - Text that contains a table opens as HTML in the editor, to keep the table intact.
 - "Open now" appears on a business page, in search and after you filter. Stored category pages leave it out because it could be out of date.

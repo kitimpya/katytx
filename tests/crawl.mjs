@@ -48,7 +48,7 @@ async function visit(p) {
   if (/<img(?![^>]*\balt=)/.test(h)) bad.push(`image without alt ${p}`);
   for (const m of h.matchAll(/<a[^>]*?href="(\/[^"#?]*)/g)) {
     const u = m[1];
-    if (/^\/(api|_next|admin|dashboard|login|register|images)/.test(u)) continue;
+    if (/^\/(api|_next|admin|dashboard|login|register|images|brand\/explore|map-icons)/.test(u)) continue;
     if (!u.endsWith("/")) bad.push(`no trailing slash ${u} on ${p}`);
     if (!seen.has(u)) {
       seen.set(u, p);

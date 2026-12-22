@@ -316,5 +316,7 @@ export type Settings = {
   social: Record<string, string>;
   nav: { items: { label: string; href: string; children?: { label: string; href: string }[] }[] | null };
   footer: { links: { label: string; href: string }[] | null };
+  /** Postal address printed under every newsletter. */
+  newsletter?: { address: string };
   rules: { registration_open: boolean; business_submissions_open: boolean; event_submissions_open: boolean };
 };

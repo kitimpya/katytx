@@ -18,7 +18,7 @@ export function AuthForm({
   const [r, go, busy] = useActionState(action, null);
   if (r?.ok)
     return (
-      <p role="status" className="mt-6 rounded-xl border-2 border-teal bg-white p-5 font-semibold text-navy">
+      <p role="status" className="mt-6 rounded-xl border-2 border-ok bg-white p-5 font-semibold text-navy">
         {r.message}
       </p>
     );

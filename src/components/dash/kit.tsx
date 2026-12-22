@@ -34,7 +34,7 @@ export function Stat({
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="mt-1 text-2xl font-extrabold text-navy tabular-nums">{value}</p>
       {delta != null && (
-        <p className={`text-sm font-semibold ${delta >= 0 ? "text-teal-dark" : "text-[#B3261E]"}`}>
+        <p className={`text-sm font-semibold ${delta >= 0 ? "text-ok" : "text-[#B3261E]"}`}>
           {delta >= 0 ? "Up" : "Down"} {Math.abs(delta).toFixed(0)}%
         </p>
       )}
@@ -50,11 +50,11 @@ export function Stat({
   );
 }
 const TONE: Record<string, string> = {
-  published: "bg-accent text-teal-dark",
-  approved: "bg-accent text-teal-dark",
-  active: "bg-accent text-teal-dark",
-  completed: "bg-accent text-teal-dark",
-  resolved: "bg-accent text-teal-dark",
+  published: "bg-[#E5F3E9] text-ok",
+  approved: "bg-[#E5F3E9] text-ok",
+  active: "bg-[#E5F3E9] text-ok",
+  completed: "bg-[#E5F3E9] text-ok",
+  resolved: "bg-[#E5F3E9] text-ok",
   pending: "bg-[#FFF1D0] text-[#6B4700]",
   more_info: "bg-[#FFF1D0] text-[#6B4700]",
   new: "bg-[#FFF1D0] text-[#6B4700]",

@@ -8,7 +8,7 @@ export function meta(o: {
   noindex?: boolean;
   type?: "website" | "article";
 }): Metadata {
-  const image = o.image || "/images/og-default.jpg",
+  const image = o.image || "/images/share.png",
     description = o.description?.slice(0, 300) || undefined;
   return {
     title: { absolute: o.title },

@@ -77,6 +77,7 @@ export async function ThingsList({ kind }: { kind: string }) {
               y: x.latitude!,
               x: x.longitude!,
               a: x.address,
+              i: x.kinds?.[0],
               g: "Attractions",
             }))}
         />

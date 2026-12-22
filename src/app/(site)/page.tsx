@@ -97,7 +97,7 @@ export default async function Home() {
           quality={70}
           className="!left-auto -z-10 object-cover object-[30%_12%] opacity-35 md:!w-[62%] md:opacity-100"
         />
-        <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#102A43_38%,rgba(16,42,67,.55)_58%,rgba(16,42,67,.12)_100%)] md:block" />
+        <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#17171A_38%,rgba(23,23,26,.55)_58%,rgba(23,23,26,.12)_100%)] md:block" />
         <div className="wrap py-16 sm:py-24">
           <h1 className="max-w-2xl text-4xl font-extrabold !text-white sm:text-6xl sm:leading-[1.05]">
             {s.home.hero_title}

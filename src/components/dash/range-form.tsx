@@ -72,7 +72,7 @@ export function RangeForm({
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
-            className="size-5 accent-[#1565C0]"
+            className="size-5 accent-[#CF1820]"
             checked={sp.get("compare") !== "0"}
             onChange={(e) => go({ compare: e.target.checked ? "" : "0" })}
           />

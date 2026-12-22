@@ -127,7 +127,7 @@ export function AddressTool({
       <div aria-live="polite">
         {err && <p className="mt-3 rounded-lg bg-[#FDECEA] px-4 py-3 text-sm text-[#8C1D18]">{err}</p>}
         {r && (
-          <div className="mt-4 rounded-xl border-2 border-teal bg-white p-5">
+          <div className="mt-4 rounded-xl border-2 border-ok bg-white p-5">
             <p className="text-sm text-muted-foreground">{r.label}</p>
             <p className="mt-1 text-2xl font-extrabold text-navy">
               {mode === "county"

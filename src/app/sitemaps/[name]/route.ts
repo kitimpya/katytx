@@ -19,7 +19,11 @@ const src: Record<string, () => Promise<U[]>> = {
   pages: async () => {
     const p = (await getPages()).filter((x) => !x.noindex),
       e = await Promise.all(p.map((x) => isEmpty(x.template, x.config)));
-    return p.filter((_, i) => !e[i]).map((x) => ({ p: x.path, m: x.updated_at }));
+    return [
+      ...p.filter((_, i) => !e[i]).map((x) => ({ p: x.path, m: x.updated_at })),
+      { p: "/brand/" },
+      { p: "/newsletter/" },
+    ];
   },
   categories: async () =>
     (await getCounts())

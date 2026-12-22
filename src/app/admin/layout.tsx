@@ -18,7 +18,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
     i = (label: string, icon: string, key: string, badge?: number) => ({ href: `/admin/${key}/`, label, icon, badge });
   return (
     <Shell
-      title="Administrator"
+      title={me.roles.includes("super_admin") ? "Super administrator" : "Administrator"}
       name={me.name}
       avatar={me.avatar}
       unread={unread ?? 0}
@@ -47,6 +47,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
         i("Reviews", "Star", "reviews", (n.pending_reviews ?? 0) + (n.pending_replies ?? 0)),
         i("Business Claims", "BadgeCheck", "claims", n.pending_claims),
         i("Users", "Users", "users"),
+        i("Newsletter", "Mail", "newsletter"),
         i("Submissions", "Inbox", "submissions", n.pending_submissions),
         i("Import and Export", "FileSpreadsheet", "import"),
         i("Website Settings", "Settings", "settings"),

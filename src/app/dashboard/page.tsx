@@ -38,7 +38,7 @@ export default async function P({ searchParams }: { searchParams: Promise<{ erro
         </div>
       )}
       {sp.notice === "password" && (
-        <p role="status" className="mb-4 rounded-lg bg-accent px-4 py-3 font-semibold text-teal-dark">
+        <p role="status" className="mb-4 rounded-lg bg-[#E5F3E9] px-4 py-3 font-semibold text-ok">
           Your password has been changed.
         </p>
       )}

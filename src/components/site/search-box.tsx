@@ -123,7 +123,9 @@ export function SearchBox({
             : "h-14 w-full rounded-xl border-0 bg-white pr-32 pl-12 text-base text-foreground shadow-lg sm:h-16 sm:text-lg"
         }
       />
-      {!compact && <button className="btn btn-teal absolute top-1.5 right-1.5 bottom-1.5 px-5 sm:px-7">Search</button>}
+      {!compact && (
+        <button className="btn btn-primary absolute top-1.5 right-1.5 bottom-1.5 px-5 sm:px-7">Search</button>
+      )}
       {show && (
         <ul
           id={id + "l"}

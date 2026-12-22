@@ -109,6 +109,8 @@ export const NAV: NavItem[] = [
 export const FOOTER = [
   c("About", "/about/"),
   c("Contact", "/contact/"),
+  c("Brand", "/brand/"),
+  c("Newsletter", "/newsletter/"),
   c("Add Business", "/add-business/"),
   c("Claim Business", "/claim-business/"),
   c("Submit Event", "/submit-event/"),

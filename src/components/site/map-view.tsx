@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { MapProps } from "./map-canvas";
 
 const Wait = () => (
-  <div className="grid h-full place-items-center bg-[#E6EDF3] text-sm text-muted-foreground">Loading map…</div>
+  <div className="grid h-full place-items-center bg-[#EFEBE2] text-sm text-muted-foreground">Loading map…</div>
 );
 const Canvas = dynamic(() => import("./map-canvas"), { ssr: false, loading: Wait });
 
@@ -58,7 +58,7 @@ export function MapView({ className = "h-[420px]", ...props }: MapProps & { clas
         <button
           type="button"
           onClick={() => setOn(true)}
-          className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#E6EDF3] font-semibold text-navy"
+          className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#EFEBE2] font-semibold text-navy"
         >
           <MapPinned className="size-8 text-teal-dark" aria-hidden />
           Show map

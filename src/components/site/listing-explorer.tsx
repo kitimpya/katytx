@@ -228,7 +228,7 @@ export function ListingExplorer({ initial, base, path, page = 1, hoods = [], sta
             <label key={a} className="flex min-h-11 items-center gap-2 text-sm">
               <input
                 type="checkbox"
-                className="size-5 accent-[#1565C0]"
+                className="size-5 accent-[#CF1820]"
                 checked={f.access.includes(a)}
                 onChange={(e) =>
                   change({ access: e.target.checked ? [...f.access, a] : f.access.filter((x) => x !== a) })
@@ -282,7 +282,8 @@ export function ListingExplorer({ initial, base, path, page = 1, hoods = [], sta
                 y: r.latitude!,
                 x: r.longitude!,
                 a: r.address,
-                g: r.section === "restaurants" ? "Restaurants" : "Services",
+                i: r.category_icon,
+                g: r.section === "restaurants" ? "Restaurants" : r.section === "shopping" ? "Shopping" : "Services",
               }))}
           />
         ) : (

@@ -286,7 +286,7 @@ export function Importer({ cats }: { cats: string[] }) {
             <label className="mt-4 flex items-start gap-2.5 text-sm">
               <input
                 type="checkbox"
-                className="mt-0.5 size-5 accent-[#1565C0]"
+                className="mt-0.5 size-5 accent-[#CF1820]"
                 checked={publish}
                 onChange={(x) => setPub(x.target.checked)}
               />
@@ -306,7 +306,7 @@ export function Importer({ cats }: { cats: string[] }) {
             {prog && (
               <div className="mt-5" aria-live="polite">
                 <progress
-                  className="h-3 w-full accent-[#1565C0]"
+                  className="h-3 w-full accent-[#CF1820]"
                   max={rows.length}
                   value={prog.done}
                   aria-label="Import progress"

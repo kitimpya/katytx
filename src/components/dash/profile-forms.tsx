@@ -47,7 +47,7 @@ export function ProfileForms({
               <label key={k} className="flex min-h-10 items-center gap-2.5 text-sm">
                 <input
                   type="checkbox"
-                  className="size-5 accent-[#1565C0]"
+                  className="size-5 accent-[#CF1820]"
                   checked={p[k]}
                   onChange={(e) => setP({ ...p, [k]: e.target.checked })}
                 />

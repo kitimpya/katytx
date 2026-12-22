@@ -28,6 +28,7 @@ const admin = await user("admin@example.test", "Sample Admin"),
 must(
   await db.from("user_roles").upsert([
     { user_id: admin, role: "admin" },
+    { user_id: admin, role: "super_admin" },
     { user_id: owner, role: "business_owner" },
   ]),
 );

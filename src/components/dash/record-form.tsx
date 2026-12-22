@@ -339,7 +339,7 @@ export function RecordForm({
                   >
                     <input
                       type="checkbox"
-                      className="size-5 accent-[#1565C0]"
+                      className="size-5 accent-[#CF1820]"
                       checked={!!v[f.name]}
                       onChange={(e) => set(f.name, e.target.checked)}
                     />

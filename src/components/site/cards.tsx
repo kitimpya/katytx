@@ -36,12 +36,12 @@ export function ListingCard({ b, list }: { b: Listing; list?: boolean }) {
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {b.open_now != null && (
-            <span className={`font-semibold ${b.open_now ? "text-teal-dark" : "text-muted-foreground"}`}>
+            <span className={`font-semibold ${b.open_now ? "text-ok" : "text-muted-foreground"}`}>
               {b.open_now ? "Open now" : "Closed now"}
             </span>
           )}
           {b.opening_status === "coming_soon" && <span className="font-semibold text-[#8A5300]">Coming soon</span>}
-          {b.opening_status === "newly_opened" && <span className="font-semibold text-teal-dark">Newly opened</span>}
+          {b.opening_status === "newly_opened" && <span className="font-semibold text-ok">Newly opened</span>}
           <Stars avg={b.rating_avg} count={b.rating_count} />
           {b.verified && <Verified />}
           {list && b.phone && <span>{b.phone}</span>}

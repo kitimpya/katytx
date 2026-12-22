@@ -40,7 +40,7 @@ export function PrayerTool({ serverDay }: { serverDay: string }) {
       <div className="overflow-hidden rounded-xl bg-navy text-white">
         <div className="flex flex-wrap items-end justify-between gap-4 p-6">
           <div>
-            <p className="text-[#BCCCDC]">
+            <p className="text-[#C9C4BB]">
               {fmtDate(day, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
             </p>
             {next && (
@@ -51,7 +51,7 @@ export function PrayerTool({ serverDay }: { serverDay: string }) {
           </div>
           {next && (
             <p className="text-right" role="timer">
-              <span className="block text-sm text-[#BCCCDC]">Time until {L[next.n]}</span>
+              <span className="block text-sm text-[#C9C4BB]">Time until {L[next.n]}</span>
               <span className="text-3xl font-extrabold tabular-nums">
                 {Math.floor(left / 3600)}:{String(Math.floor((left % 3600) / 60)).padStart(2, "0")}:
                 {String(left % 60).padStart(2, "0")}
@@ -59,10 +59,10 @@ export function PrayerTool({ serverDay }: { serverDay: string }) {
             </p>
           )}
         </div>
-        <dl className="grid grid-cols-2 border-t border-[#1F4468] sm:grid-cols-3 lg:grid-cols-6">
+        <dl className="grid grid-cols-2 border-t border-[#3A3A40] sm:grid-cols-3 lg:grid-cols-6">
           {NAMES.map((n) => (
             <div key={n} className={`p-4 text-center ${next?.n === n ? "bg-teal-dark" : ""}`}>
-              <dt className="text-sm text-[#D9E2EC]">{L[n]}</dt>
+              <dt className="text-sm text-[#E6E2DB]">{L[n]}</dt>
               <dd className="mt-1 text-xl font-bold tabular-nums">{prayerClock(t[n])}</dd>
             </div>
           ))}

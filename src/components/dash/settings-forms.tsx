@@ -252,7 +252,7 @@ export function SettingsForms({
             <label key={k} className="flex min-h-11 items-center gap-2.5 text-sm font-medium">
               <input
                 type="checkbox"
-                className="size-5 accent-[#1565C0]"
+                className="size-5 accent-[#CF1820]"
                 checked={rules[k]}
                 onChange={(e) => setRules({ ...rules, [k]: e.target.checked })}
               />

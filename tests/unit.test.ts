@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { translate } from "@/lib/translate";
 import { describe, expect, it } from "vitest";
 import { autoMap, cleanRow, csvCell, ENTITIES, parseHours } from "@/lib/admin/import";
 import { cleanHtml } from "@/lib/admin/coerce";
@@ -132,5 +134,26 @@ describe("hours", () => {
         "2026-12-24",
       ),
     ).toEqual([]);
+  });
+});
+describe("Spanish", () => {
+  const w = JSON.parse(readFileSync("public/i18n/es.json", "utf8"));
+  it("fills numbers, dates and repeated shapes", () => {
+    expect(translate("24 places", w)).toBe("24 lugares");
+    expect(translate(" Home ", w)).toBe(" Inicio ");
+    expect(translate("July 4th", w)).toBe("4 de julio");
+    expect(translate("Sat, Mar 20, 2027", w)).toBe("sáb, 20 de mar de 2027");
+    expect(translate("Dentists in Katy, Texas", w)).toBe("Dentistas en Katy, Texas");
+    expect(translate("Save Central Green Park", w)).toBe("Guardar Central Green Park");
+  });
+  it("leaves names and addresses alone", () => {
+    for (const s of ["Basa's Mexican Grill", "901 Avenue C, Katy, TX 77493", "77494", ""])
+      expect(translate(s, w)).toBeNull();
+  });
+  it("does not translate its own output again", () => {
+    for (const v of Object.values(w) as string[]) {
+      const again = translate(v, w);
+      expect(again === null || again === v || translate(again, w) === null || translate(again, w) === again).toBe(true);
+    }
   });
 });

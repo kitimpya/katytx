@@ -1,100 +1,35 @@
-import * as L from "lucide-react";
-const map: Record<string, L.LucideIcon> = {
-  Wrench: L.Wrench,
-  Zap: L.Zap,
-  House: L.House,
-  Fan: L.Fan,
-  Smile: L.Smile,
-  Flower2: L.Flower2,
-  Flower: L.Flower,
-  Car: L.Car,
-  CarFront: L.CarFront,
-  Droplets: L.Droplets,
-  CircleDot: L.CircleDot,
-  Sparkles: L.Sparkles,
-  Sparkle: L.Sparkle,
-  Warehouse: L.Warehouse,
-  Truck: L.Truck,
-  Trees: L.Trees,
-  Camera: L.Camera,
-  PawPrint: L.PawPrint,
-  Scale: L.Scale,
-  KeyRound: L.KeyRound,
-  Dumbbell: L.Dumbbell,
-  Scissors: L.Scissors,
-  Hospital: L.Hospital,
-  Siren: L.Siren,
-  Stethoscope: L.Stethoscope,
-  Pill: L.Pill,
-  Eye: L.Eye,
-  Building2: L.Building2,
-  Church: L.Church,
-  Landmark: L.Landmark,
-  Shield: L.Shield,
-  Calculator: L.Calculator,
-  Waves: L.Waves,
-  Music: L.Music,
-  Mail: L.Mail,
-  Smartphone: L.Smartphone,
-  Printer: L.Printer,
-  Hotel: L.Hotel,
-  Fuel: L.Fuel,
-  Moon: L.Moon,
-  UtensilsCrossed: L.UtensilsCrossed,
-  Fish: L.Fish,
-  Flame: L.Flame,
-  EggFried: L.EggFried,
-  Beef: L.Beef,
-  Coffee: L.Coffee,
-  Pizza: L.Pizza,
-  Sandwich: L.Sandwich,
-  Soup: L.Soup,
-  Drumstick: L.Drumstick,
-  IceCreamCone: L.IceCreamCone,
-  Croissant: L.Croissant,
-  Beer: L.Beer,
-  CupSoda: L.CupSoda,
-  ShoppingCart: L.ShoppingCart,
-  Store: L.Store,
-  Shirt: L.Shirt,
-  Sofa: L.Sofa,
-  Hammer: L.Hammer,
-  Bike: L.Bike,
-  Gem: L.Gem,
-  Gift: L.Gift,
-  Cog: L.Cog,
-  Wine: L.Wine,
-  ShoppingBag: L.ShoppingBag,
-  MapPin: L.MapPin,
-  Map: L.Map,
-  FerrisWheel: L.FerrisWheel,
-  GraduationCap: L.GraduationCap,
-  CalendarDays: L.CalendarDays,
-  Briefcase: L.Briefcase,
-  CloudSun: L.CloudSun,
-  Plane: L.Plane,
-  Clock: L.Clock,
-  Library: L.Library,
-  Ticket: L.Ticket,
-  Clapperboard: L.Clapperboard,
-};
-export const ICON_NAMES = Object.keys(map);
+import { createElement } from "react";
+import { ICONS } from "./icon-data";
+export const ICON_NAMES = Object.keys(ICONS);
+/** Bold icon by name. The list is made by "npm run icons". */
 export function Icon({ name, className = "size-5" }: { name?: string | null; className?: string }) {
-  const C = map[name ?? ""] ?? L.Store;
-  return <C className={className} aria-hidden />;
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      {(ICONS[name ?? ""] ?? ICONS.Store).map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
 }
 export const KIND_ICON: Record<string, string> = {
   parks: "Trees",
-  playgrounds: "Trees",
+  playgrounds: "ToyBrick",
   "splash-pads": "Droplets",
   "water-parks": "Waves",
   "movie-theaters": "Clapperboard",
   museums: "Landmark",
-  bowling: "CircleDot",
-  "escape-rooms": "KeyRound",
-  golf: "Trees",
+  bowling: "Bowling",
+  "escape-rooms": "LockKeyhole",
+  golf: "LandPlot",
   "family-fun": "FerrisWheel",
-  "farmers-markets": "ShoppingBag",
+  "farmers-markets": "Carrot",
 };
 export const KIND_LABEL: Record<string, string> = {
   parks: "Park",

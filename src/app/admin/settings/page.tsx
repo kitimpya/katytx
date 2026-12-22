@@ -40,7 +40,7 @@ export default async function P() {
                   <strong className="text-navy">{l}</strong>
                   <span className="block text-muted-foreground">{h}</span>
                 </span>
-                <span className={`font-bold ${on ? "text-teal-dark" : "text-[#6B4700]"}`}>
+                <span className={`font-bold ${on ? "text-ok" : "text-[#6B4700]"}`}>
                   {on ? "Connected" : "Not connected"}
                 </span>
               </li>

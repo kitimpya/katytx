@@ -3,6 +3,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { KATY, MAP_STYLE } from "@/lib/env";
+import { ICONS } from "./icon-data";
+import { KIND_ICON } from "./icon";
 export type Pt = {
   n: string;
   u?: string | null;
@@ -11,6 +13,8 @@ export type Pt = {
   y: number;
   x: number;
   a?: string | null;
+  /** Icon name, or the kind of attraction. */
+  i?: string | null;
 };
 export type MapProps = {
   points?: Pt[];
@@ -22,23 +26,29 @@ export type MapProps = {
   pin?: { lat: number; lng: number } | null;
 };
 maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
-const COLORS = [
-  "match",
-  ["get", "g"],
-  "Restaurants",
-  "#B45309",
-  "Shopping",
-  "#7C5CBF",
-  "Parks",
-  "#2E7D32",
-  "Attractions",
-  "#C2185B",
-  "Schools",
-  "#1565C0",
-  "Neighborhoods",
-  "#102A43",
-  "#00695E",
-] as unknown as string;
+/** Marker colors. The same colors are used on the pins in /map-icons/. */
+export const GROUP_COLOR: Record<string, string> = {
+  Restaurants: "#CF1820",
+  Shopping: "#6D3FC0",
+  Services: "#17171A",
+  Parks: "#2E7D32",
+  Attractions: "#B45309",
+  Schools: "#1565C0",
+  Neighborhoods: "#00695E",
+};
+const GROUP_ICON: Record<string, string> = {
+  Restaurants: "UtensilsCrossed",
+  Shopping: "Store",
+  Parks: "Trees",
+  Attractions: "FerrisWheel",
+  Schools: "GraduationCap",
+  Neighborhoods: "House",
+};
+const COLORS = ["match", ["get", "g"], ...Object.entries(GROUP_COLOR).flat(), "#17171A"] as unknown as string;
+const iconOf = (p: Pt) => {
+  const n = p.i ? (KIND_ICON[p.i] ?? p.i) : "";
+  return n in ICONS ? n : (GROUP_ICON[p.g ?? ""] ?? "MapPin");
+};
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 export default function MapCanvas({
   points,
@@ -99,14 +109,14 @@ export default function MapCanvas({
         type: "symbol",
         source: "shapes",
         layout: { "text-field": ["get", "name"], "text-size": 14, "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#102A43", "text-halo-color": "#fff", "text-halo-width": 2 },
+        paint: { "text-color": "#17171A", "text-halo-color": "#fff", "text-halo-width": 2 },
       });
       m.addLayer({
         id: "route",
         type: "line",
         source: "line",
         layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#1565C0", "line-width": 5 },
+        paint: { "line-color": "#CF1820", "line-width": 5 },
       });
       m.addLayer({
         id: "clusters",
@@ -114,7 +124,7 @@ export default function MapCanvas({
         source: "pts",
         filter: ["has", "point_count"],
         paint: {
-          "circle-color": "#102A43",
+          "circle-color": "#17171A",
           "circle-radius": ["step", ["get", "point_count"], 16, 25, 21, 150, 28],
           "circle-stroke-color": "#fff",
           "circle-stroke-width": 2,
@@ -135,9 +145,22 @@ export default function MapCanvas({
         filter: ["!", ["has", "point_count"]],
         paint: {
           "circle-color": COLORS,
-          "circle-radius": 8,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 11, 13, 14],
           "circle-stroke-color": "#fff",
           "circle-stroke-width": 2.5,
+        },
+      });
+      m.addSprite("cat", `${window.location.origin}/map-icons/sprite`);
+      m.addLayer({
+        id: "pt-icon",
+        type: "symbol",
+        source: "pts",
+        filter: ["!", ["has", "point_count"]],
+        layout: {
+          "icon-image": ["concat", "cat:", ["get", "i"]],
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 13, 0.9],
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
         },
       });
       m.on("click", "clusters", async (e) => {
@@ -153,10 +176,10 @@ export default function MapCanvas({
         if (!f) return;
         const p = f.properties,
           c = (f.geometry as GeoJSON.Point).coordinates as [number, number];
-        new maplibregl.Popup({ offset: 12, maxWidth: "260px" })
+        new maplibregl.Popup({ offset: 16, maxWidth: "260px" })
           .setLngLat(c)
           .setHTML(
-            `<strong style="color:#102A43;font-size:15px">${esc(p.n)}</strong><div style="color:#52637A;margin:2px 0">${esc(p.c || "")}</div>${p.a ? `<div>${esc(p.a)}</div>` : ""}<div style="margin-top:8px;display:flex;gap:14px;font-weight:600">${p.u ? `<a href="${esc(p.u)}" style="color:#1565C0">Details</a>` : ""}<a href="https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}" target="_blank" rel="noopener" style="color:#1565C0">Directions</a></div>`,
+            `<strong style="color:#17171A;font-size:15px">${esc(p.n)}</strong><div style="color:#5C5A57;margin:2px 0">${esc(p.c || "")}</div>${p.a ? `<div>${esc(p.a)}</div>` : ""}<div style="margin-top:8px;display:flex;gap:14px;font-weight:600">${p.u ? `<a href="${esc(p.u)}" style="color:#CF1820">Details</a>` : ""}<a href="https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}" target="_blank" rel="noopener" style="color:#CF1820">Directions</a></div>`,
           )
           .addTo(m);
       });
@@ -178,7 +201,7 @@ export default function MapCanvas({
       type: "FeatureCollection",
       features: (points ?? []).map((p) => ({
         type: "Feature",
-        properties: { ...p },
+        properties: { ...p, i: iconOf(p) },
         geometry: { type: "Point", coordinates: [p.x, p.y] },
       })),
     });
@@ -207,7 +230,7 @@ export default function MapCanvas({
     const m = map.current;
     marker.current?.remove();
     if (m && ready && pin) {
-      marker.current = new maplibregl.Marker({ color: "#D13B32" }).setLngLat([pin.lng, pin.lat]).addTo(m);
+      marker.current = new maplibregl.Marker({ color: "#FA2C34" }).setLngLat([pin.lng, pin.lat]).addTo(m);
       m.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(m.getZoom(), 12) });
     }
   }, [pin, ready]);

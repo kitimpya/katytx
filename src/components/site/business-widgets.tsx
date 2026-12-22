@@ -60,7 +60,7 @@ export function ReviewForm({
     );
   if (r?.ok)
     return (
-      <p role="status" className="rounded-xl border-2 border-teal bg-white p-5 font-semibold text-navy">
+      <p role="status" className="rounded-xl border-2 border-ok bg-white p-5 font-semibold text-navy">
         {r.message ?? "Thank you. Your review will appear after we check it."}
       </p>
     );
@@ -194,7 +194,7 @@ export function OpenBadge({ hours }: { hours: { d: number; o: number; c: number 
       );
     })();
   return (
-    <span className={`font-bold ${v ? "text-teal-dark" : "text-muted-foreground"}`}>
+    <span className={`font-bold ${v ? "text-ok" : "text-muted-foreground"}`}>
       {v == null ? "" : v ? "Open now" : "Closed now"}
     </span>
   );

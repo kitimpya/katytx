@@ -41,7 +41,7 @@ export function Shell({
               onClick={() => setOpen(false)}
               aria-current={on(i) ? "page" : undefined}
               title={i.label}
-              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-[#1B3D5F] hover:text-white aria-[current=page]:bg-white aria-[current=page]:text-navy"
+              className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-[#2C2C31] hover:text-white aria-[current=page]:bg-white aria-[current=page]:text-navy"
             >
               <Ic n={i.icon} />
               <span className={slim ? "lg:sr-only" : ""}>{i.label}</span>
@@ -57,7 +57,7 @@ export function Shell({
         ))}
         <li>
           <form action="/auth/signout/" method="post">
-            <button className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-[#1B3D5F] hover:text-white">
+            <button className="flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium hover:bg-[#2C2C31] hover:text-white">
               <Ic n="LogOut" />
               <span className={slim ? "lg:sr-only" : ""}>Log out</span>
             </button>
@@ -69,7 +69,7 @@ export function Shell({
   return (
     <div className="min-h-dvh lg:flex">
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-navy text-[#D9E2EC] transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${slim ? "lg:w-[4.25rem]" : ""} ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-navy text-[#E6E2DB] transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${slim ? "lg:w-[4.25rem]" : ""} ${open ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex h-16 items-center px-4">
           <Link href="/" className={slim ? "lg:w-8 lg:overflow-hidden" : ""} aria-label="Go to the website">
@@ -86,7 +86,7 @@ export function Shell({
         {nav}
         <button
           onClick={() => setSlim(!slim)}
-          className="hidden h-11 items-center gap-3 border-t border-[#1F4468] px-6 text-sm hover:text-white lg:flex"
+          className="hidden h-11 items-center gap-3 border-t border-[#3A3A40] px-6 text-sm hover:text-white lg:flex"
           aria-label={slim ? "Widen menu" : "Narrow menu"}
         >
           <Ic n={slim ? "PanelLeftOpen" : "PanelLeftClose"} />

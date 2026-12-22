@@ -35,7 +35,7 @@ export function FuelCalculator({ miles, avg }: { miles?: number; avg?: { price: 
       <label className="mt-4 flex min-h-11 items-center gap-2 text-sm">
         <input
           type="checkbox"
-          className="size-5 accent-[#1565C0]"
+          className="size-5 accent-[#CF1820]"
           checked={ret}
           onChange={(e) => setRet(e.target.checked)}
         />

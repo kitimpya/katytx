@@ -13,9 +13,14 @@ if (!data) {
   console.error(`No account uses ${email}. Register it on the site first.`);
   process.exit(1);
 }
-const { error } = await db.from("user_roles").upsert({ user_id: data.id, role: "admin" });
+// The first administrator becomes the super administrator, who can add and remove the others.
+const { count } = await db.from("user_roles").select("*", { count: "exact", head: true }).eq("role", "super_admin"),
+  roles = count ? ["admin"] : ["admin", "super_admin"],
+  { error } = await db.from("user_roles").upsert(roles.map((role) => ({ user_id: data.id, role })));
 if (error) {
   console.error(error.message);
   process.exit(1);
 }
-console.log(`${email} is now an administrator. Turn on two-step sign-in in Profile Settings.`);
+console.log(
+  `${email} is now ${roles.length > 1 ? "the super administrator" : "an administrator"}. Turn on two-step sign-in in Profile Settings.`,
+);

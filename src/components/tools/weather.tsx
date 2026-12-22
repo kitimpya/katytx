@@ -84,7 +84,7 @@ export async function Weather() {
       ))}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <div className="rounded-xl bg-navy p-6 text-white">
-          <p className="text-sm text-[#BCCCDC]">This hour in Katy</p>
+          <p className="text-sm text-[#C9C4BB]">This hour in Katy</p>
           <p className="mt-1 text-6xl font-extrabold">{n.temperature}°F</p>
           <p className="text-lg">{n.shortForecast}</p>
           <p className="mt-4 flex gap-5 text-sm">
@@ -97,7 +97,7 @@ export async function Weather() {
               {n.probabilityOfPrecipitation?.value ?? 0}% rain
             </span>
           </p>
-          <p className="mt-5 text-sm leading-6 text-[#D9E2EC]">{w.days[0].detailedForecast}</p>
+          <p className="mt-5 text-sm leading-6 text-[#E6E2DB]">{w.days[0].detailedForecast}</p>
         </div>
         <div className="panel min-w-0 p-5">
           <h2 className="text-lg font-bold">Next 24 hours</h2>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronDown, Menu, Plus, Search, X } from "lucide-react";
 import { NAV, type NavItem } from "@/lib/nav";
 import { AccountLink } from "./account-link";
+import { LangSwitch } from "./language";
 import { Logo } from "./logo";
 import { SearchBox } from "./search-box";
 import { NavCloser } from "./nav-closer";
@@ -23,7 +24,8 @@ export function Header({ items, name, logo }: { items: NavItem[] | null; name: s
           <Link href="/search/" className="btn px-3 text-navy hover:bg-muted md:hidden" aria-label="Search">
             <Search className="size-5" />
           </Link>
-          <Link href="/add-business/" className="btn btn-outline hidden sm:inline-flex">
+          <LangSwitch />
+          <Link href="/add-business/" className="btn btn-outline hidden xl:inline-flex">
             <Plus className="size-4" aria-hidden />
             Add Your Business
           </Link>

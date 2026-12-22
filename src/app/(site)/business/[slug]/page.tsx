@@ -318,7 +318,13 @@ export default async function Page({ params }: P) {
                     y: x.latitude!,
                     x: x.longitude!,
                     a: x.address,
-                    g: t === "restaurant" ? "Restaurants" : "Services",
+                    i: b.categories?.icon,
+                    g:
+                      t === "restaurant"
+                        ? "Restaurants"
+                        : b.categories?.section === "shopping"
+                          ? "Shopping"
+                          : "Services",
                   }))}
               />
               {b.business_locations.length > 1 && (
@@ -357,7 +363,7 @@ export default async function Page({ params }: P) {
                         <strong className="text-navy">{r.author_name}</strong>
                         <span role="img" aria-label={`${r.rating} out of 5 stars`} className="text-[#B45309]">
                           {"★".repeat(r.rating)}
-                          <span className="text-[#C9D3E0]">{"★".repeat(5 - r.rating)}</span>
+                          <span className="text-[#CFC8BC]">{"★".repeat(5 - r.rating)}</span>
                         </span>
                         <span className="text-sm text-muted-foreground">{fmtDate(r.created_at)}</span>
                       </p>

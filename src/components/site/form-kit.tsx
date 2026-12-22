@@ -68,7 +68,7 @@ export function Form({
     return (
       <div
         role="status"
-        className="rounded-xl border-2 border-teal bg-white p-6 [&_a]:font-semibold [&_a]:text-primary [&_a]:underline"
+        className="rounded-xl border-2 border-ok bg-white p-6 [&_a]:font-semibold [&_a]:text-primary [&_a]:underline"
       >
         {res.message ? <p className="font-semibold text-navy">{res.message}</p> : done}
       </div>
@@ -94,7 +94,7 @@ export function Form({
               htmlFor={id}
               className="flex min-h-11 items-center gap-2.5 text-sm font-medium sm:col-span-2"
             >
-              <input type="checkbox" className="size-5 accent-[#1565C0]" {...a} />
+              <input type="checkbox" className="size-5 accent-[#CF1820]" {...a} />
               {f.label}
             </label>
           );

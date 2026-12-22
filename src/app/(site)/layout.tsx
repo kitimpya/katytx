@@ -1,5 +1,7 @@
 import { Footer } from "@/components/site/footer";
+import { BottomNav } from "@/components/site/bottom-nav";
 import { Header } from "@/components/site/header";
+import { Translator } from "@/components/site/language";
 import { Tracker } from "@/components/site/tracker";
 import { getSettings } from "@/lib/data";
 import { DB_CONNECTED, GA_ID } from "@/lib/env";
@@ -15,6 +17,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       )}
       <main id="main">{children}</main>
       <Footer s={s} />
+      <BottomNav />
+      <Translator />
       <Tracker ga={GA_ID} />
     </>
   );

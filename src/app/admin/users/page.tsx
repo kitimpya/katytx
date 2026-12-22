@@ -13,6 +13,7 @@ export default async function P({
   searchParams: Promise<{ role?: string; q?: string; user?: string }>;
 }) {
   const me = await requireAdmin(),
+    boss = me.roles.includes("super_admin"),
     sp = await searchParams,
     role = sp.role ?? "all",
     db = await userDb();
@@ -88,26 +89,30 @@ export default async function P({
                   )}
                   <p className="text-sm text-muted-foreground">
                     {u.email}. Joined {fmtDate(u.created_at)}.{" "}
-                    {r.includes("admin")
-                      ? "Administrator"
-                      : r.includes("business_owner")
-                        ? "Business owner"
-                        : "Visitor"}
+                    {r.includes("super_admin")
+                      ? "Super administrator"
+                      : r.includes("admin")
+                        ? "Administrator"
+                        : r.includes("business_owner")
+                          ? "Business owner"
+                          : "Visitor"}
                   </p>
                 </div>
-                {u.id !== me.id && (
+                {u.id !== me.id && !r.includes("super_admin") && (boss || !r.includes("admin")) && (
                   <div className="flex flex-wrap gap-2">
-                    <Act
-                      small
-                      confirm={
-                        r.includes("admin")
-                          ? `Remove administrator access from ${u.email}?`
-                          : `Give ${u.email} full control of the website?`
-                      }
-                      run={setRole.bind(null, u.id, "admin", !r.includes("admin"))}
-                    >
-                      {r.includes("admin") ? "Remove admin" : "Make admin"}
-                    </Act>
+                    {boss && (
+                      <Act
+                        small
+                        confirm={
+                          r.includes("admin")
+                            ? `Remove administrator access from ${u.email}?`
+                            : `Give ${u.email} full control of the website?`
+                        }
+                        run={setRole.bind(null, u.id, "admin", !r.includes("admin"))}
+                      >
+                        {r.includes("admin") ? "Remove admin" : "Make admin"}
+                      </Act>
+                    )}
                     <Act small run={setRole.bind(null, u.id, "business_owner", !r.includes("business_owner"))}>
                       {r.includes("business_owner") ? "Remove owner role" : "Make owner"}
                     </Act>

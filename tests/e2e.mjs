@@ -462,7 +462,7 @@ await step("tracking", async () => {
   await p.click("summary:has-text('Send a message')");
   await p.waitForTimeout(1600);
   await p.getByLabel("Your name").fill("A Customer");
-  await p.getByLabel("Email").fill("c@example.test");
+  await p.getByLabel("Email", { exact: true }).fill("c@example.test");
   await p.getByLabel(/^Message/).fill("Do you cater for forty people?");
   await p.click("button:text-is('Send message')");
   ok("inquiry sent", await toast(p, "can reply to your email"));
@@ -476,7 +476,7 @@ await step("tracking", async () => {
   await go(p, "/contact/");
   await p.waitForTimeout(1600);
   await p.getByLabel("Your name").fill("A Guest");
-  await p.getByLabel("Email").fill("g@example.test");
+  await p.getByLabel("Email", { exact: true }).fill("g@example.test");
   await p.getByLabel("Message").fill("A question from a guest.");
   await p.click("button:text-is('Send message')");
   ok("contact form", await toast(p, "We have your message"));

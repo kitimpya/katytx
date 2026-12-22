@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fmtDate } from "@/lib/format";
 type D = Record<string, string | number>;
-const C = ["#1565C0", "#00897B", "#B45309"];
+const C = ["#CF1820", "#FA2C34", "#B45309"];
 export function Trend({
   data,
   series,
@@ -60,7 +60,7 @@ export function Trend({
       {total ? (
         <ResponsiveContainer width="100%" height={height}>
           <LineChart data={rows} margin={{ left: -18, right: 8, top: 6 }}>
-            <CartesianGrid vertical={false} stroke="#E6EBF1" />
+            <CartesianGrid vertical={false} stroke="#EAE5DB" />
             <XAxis
               dataKey="d"
               tickLine={false}
@@ -74,7 +74,7 @@ export function Trend({
             <YAxis allowDecimals={false} tickLine={false} axisLine={false} fontSize={12} />
             <Tooltip
               labelFormatter={(d) => fmtDate(String(d))}
-              contentStyle={{ borderRadius: 10, borderColor: "#DCE3EC", fontSize: 13 }}
+              contentStyle={{ borderRadius: 10, borderColor: "#E6E1D8", fontSize: 13 }}
             />
             {series.map(([s, l], i) => (
               <Line
@@ -161,7 +161,7 @@ export function StateMap({ rows }: { rows: { label: string; n: number }[] }) {
           a = n ? 0.2 + 0.8 * Math.sqrt(n / max) : 0;
         return (
           <g key={s} transform={`translate(${+x * 40},${+y * 40 + 2})`}>
-            <rect width="37" height="37" rx="5" fill={n ? "#1565C0" : "#EEF2F7"} fillOpacity={n ? a : 1}>
+            <rect width="37" height="37" rx="5" fill={n ? "#CF1820" : "#F5F1E9"} fillOpacity={n ? a : 1}>
               <title>{`${s}: ${n} sessions`}</title>
             </rect>
             <text
@@ -170,7 +170,7 @@ export function StateMap({ rows }: { rows: { label: string; n: number }[] }) {
               textAnchor="middle"
               fontSize="12"
               fontWeight="600"
-              fill={a > 0.5 ? "#fff" : "#172B4D"}
+              fill={a > 0.5 ? "#fff" : "#1D1D20"}
             >
               {s}
             </text>

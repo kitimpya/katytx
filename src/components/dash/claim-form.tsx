@@ -9,7 +9,7 @@ export function ClaimForm({ id, name, me }: { id: string; name: string; me: stri
     E = (k: string) => r?.errors?.[k] && <p className="mt-1 text-sm font-medium text-[#B3261E]">{r.errors[k]}</p>;
   if (r?.ok)
     return (
-      <div role="status" className="panel max-w-2xl border-2 !border-teal p-6">
+      <div role="status" className="panel max-w-2xl border-2 !border-ok p-6">
         <p className="font-bold text-navy">We have your claim for {name}.</p>
         <p className="mt-2">
           We will check it and tell you here. Follow it in{" "}

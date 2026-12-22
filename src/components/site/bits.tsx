@@ -55,7 +55,7 @@ export function PageHead({
       <div className="wrap py-6 sm:py-8">
         <Crumbs items={crumbs} />
         <h1 className="mt-3 max-w-4xl text-3xl font-extrabold sm:text-[2.6rem] sm:leading-[1.12]">{h1}</h1>
-        {intro && <p className="mt-3 max-w-[70ch] text-lg leading-7 text-[#3D4F66]">{intro}</p>}
+        {intro && <p className="mt-3 max-w-[70ch] text-lg leading-7 text-[#45433F]">{intro}</p>}
         {children}
       </div>
     </div>

@@ -13,7 +13,8 @@ export type Me = {
   aal: string;
   mfa: boolean;
 };
-export const getMe = cache(async (): Promise<Me | null> => {
+/** Who signed in with a password, even when the two-step code is still missing. Only for this file. */
+const getSession = cache(async (): Promise<Me | null> => {
   const db = await userDb();
   const {
     data: { user },
@@ -36,15 +37,20 @@ export const getMe = cache(async (): Promise<Me | null> => {
     mfa: a?.nextLevel === "aal2",
   };
 });
+/** The signed-in person, or null. Someone who still has to enter the two-step code counts as signed out. */
+export async function getMe(): Promise<Me | null> {
+  const me = await getSession();
+  return me && (!me.mfa || me.aal === "aal2") ? me : null;
+}
 export async function requireUser(next = "/dashboard/") {
-  const me = await getMe();
+  const me = await getSession();
   if (!me) redirect(`/login/?next=${encodeURIComponent(next)}`);
   if (me.status === "suspended") redirect("/login/?error=suspended");
+  if (me.mfa && me.aal !== "aal2") redirect(`/login/verify/?next=${encodeURIComponent(next)}`);
   return me;
 }
 export async function requireAdmin(next = "/admin/") {
   const me = await requireUser(next);
   if (!me.roles.includes("admin")) redirect("/dashboard/?error=admin");
-  if (me.mfa && me.aal !== "aal2") redirect(`/login/verify/?next=${encodeURIComponent(next)}`);
   return me;
 }

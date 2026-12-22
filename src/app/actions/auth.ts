@@ -92,6 +92,8 @@ export async function resetPassword(_: Result | null, f: FormData): Promise<Resu
     } = await db.auth.getUser();
   if (!user) return { ok: false, message: "This link has expired. Ask for a new one." };
   const { error } = await db.auth.updateUser({ password: p.data });
+  // Accounts with two-step sign-in must enter their code before the password can change.
+  if (error?.code === "insufficient_aal") redirect("/login/verify/?next=/reset-password/");
   if (error)
     return {
       ok: false,

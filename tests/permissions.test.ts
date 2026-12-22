@@ -277,4 +277,32 @@ describe.skipIf(!local)("who can do what", () => {
       (await s({ zip: "77493", cat: "churches" })).rows.every((x: { zip_code: string }) => x.zip_code === "77493"),
     ).toBe(true);
   });
+  it("only the super administrator adds or removes administrators", async () => {
+    const id = (await root.from("profiles").select("id").eq("email", "other@example.test").single()).data!.id,
+      boss = (await admin.auth.getUser()).data.user!.id;
+    expect((await admin.from("user_roles").upsert({ user_id: id, role: "admin" })).error).toBeNull();
+    const plain = await as("other");
+    expect((await plain.from("businesses").select("id").limit(1)).error).toBeNull();
+    expect((await plain.from("user_roles").insert({ user_id: visitorId, role: "admin" })).error?.code).toBe("42501");
+    expect((await plain.from("user_roles").insert({ user_id: id, role: "super_admin" })).error?.code).toBe("42501");
+    expect((await plain.from("user_roles").delete().match({ user_id: boss, role: "admin" })).error?.code).toBe("42501");
+    expect((await plain.from("profiles").update({ status: "suspended" }).eq("id", boss)).error?.code).toBe("42501");
+    expect((await admin.from("user_roles").insert({ user_id: visitorId, role: "super_admin" })).error?.code).toBe(
+      "42501",
+    );
+    expect((await admin.from("user_roles").delete().match({ user_id: id, role: "admin" })).error).toBeNull();
+    expect((await root.from("user_roles").select("role").eq("user_id", id).eq("role", "admin")).data).toEqual([]);
+  });
+  it("newsletter addresses are private", async () => {
+    await root.from("newsletter_subscribers").upsert({ email: "secret@example.test" }, { onConflict: "email" });
+    for (const c of [anon, owner, visitor]) {
+      expect((await c.from("newsletter_subscribers").select("email")).data ?? []).toEqual([]);
+      expect((await c.from("newsletter_subscribers").insert({ email: "x@example.test" })).error).not.toBeNull();
+      expect((await c.rpc("newsletter_queue", { issue: crypto.randomUUID() })).data ?? []).toEqual([]);
+    }
+    expect(
+      (await admin.from("newsletter_subscribers").select("email").eq("email", "secret@example.test")).data,
+    ).toHaveLength(1);
+    await root.from("newsletter_subscribers").delete().eq("email", "secret@example.test");
+  });
 });
