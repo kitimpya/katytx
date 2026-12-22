@@ -47,7 +47,7 @@ Point `explorekatytx.com` at HCode and turn on HTTPS.
 
 ## 5. Your super administrator account
 
-1. Register on the live site with the address in `SUPER_ADMIN_EMAIL` and confirm your email.
+1. Register on the live site with the address in `SUPER_ADMIN_EMAIL` and confirm your email. If you already made the account in Supabase, just sign in.
 2. Open `/admin/`, then turn on **Two-step sign-in** in Profile settings.
 
 Only you can add or remove other administrators, in Admin > Users.

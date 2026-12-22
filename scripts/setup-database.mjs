@@ -55,6 +55,12 @@ try {
     console.log("Loading Katy data…");
     await db.query(readFileSync("supabase/seed/reference.sql", "utf8"));
   }
+  // Accounts made in Supabase before the tables existed have no profile yet.
+  await db.query(`insert into public.profiles (id, email, full_name)
+    select id, email, left(coalesce(raw_user_meta_data ->> 'full_name', ''), 120) from auth.users on conflict (id) do nothing`);
+  await db.query(
+    "insert into public.user_roles (user_id, role) select id, 'visitor' from public.profiles on conflict do nothing",
+  );
   const boss = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
   if (boss) {
     await db.query("insert into private.super_admin_emails (email) values ($1) on conflict do nothing", [boss]);
