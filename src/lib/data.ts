@@ -1,0 +1,260 @@
+import "server-only";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+import { DB_CONNECTED } from "./env";
+import { katyToday } from "./format";
+import { publicDb } from "./supabase/public";
+import type * as T from "./types";
+/** All public reads share the "content" tag; saving anything in a dashboard refreshes them. Pages also refresh hourly. */
+function cached<A extends unknown[], R>(key: string, fn: (...a: A) => Promise<R>, empty: R, revalidate = 3600) {
+  const c = unstable_cache(fn, [key], { tags: ["content"], revalidate });
+  return cache(async (...a: A): Promise<R> => (DB_CONNECTED ? c(...a) : empty));
+}
+const ok = <X>(r: { data: unknown; error: { message: string } | null }, fallback: X): X => {
+  if (r.error) throw new Error(r.error.message);
+  return (r.data ?? fallback) as X;
+};
+const db = publicDb;
+const DEFAULTS: T.Settings = {
+  site: {
+    name: "Explore Katy TX",
+    tagline: "Your local guide to Greater Katy, Texas",
+    contact_email: "",
+    phone: "",
+    logo_url: "",
+    favicon_url: "",
+  },
+  home: {
+    hero_title: "Explore Katy, Texas",
+    hero_text: "",
+    hero_image: "",
+    hero_credit: "",
+    featured_businesses: [],
+    featured_articles: [],
+  },
+  social: {},
+  nav: { items: null },
+  footer: { links: null },
+  rules: { registration_open: true, business_submissions_open: true, event_submissions_open: true },
+};
+export const getSettings = cached(
+  "settings",
+  async () => {
+    const rows = ok<{ key: string; value: object }[]>(await db().from("website_settings").select("key,value"), []);
+    const s = structuredClone(DEFAULTS) as Record<string, object>;
+    for (const r of rows) s[r.key] = { ...s[r.key], ...r.value };
+    return s as unknown as T.Settings;
+  },
+  DEFAULTS,
+);
+export const getPage = cached(
+  "page",
+  async (path: string) => ok<T.Page | null>(await db().from("pages").select("*").eq("path", path).maybeSingle(), null),
+  null,
+);
+export const getPages = cached(
+  "pages",
+  async () =>
+    ok<Pick<T.Page, "path" | "h1" | "template" | "noindex" | "updated_at" | "config">[]>(
+      await db().from("pages").select("path,h1,template,noindex,updated_at,config").order("path"),
+      [],
+    ),
+  [],
+);
+export const getCategory = cached(
+  "category",
+  async (path: string) =>
+    ok<T.Category | null>(await db().from("categories").select("*").eq("path", path).maybeSingle(), null),
+  null,
+);
+export const getCounts = cached("counts", async () => ok<T.CatCount[]>(await db().rpc("category_counts"), []), []);
+export type SearchArgs = Partial<{
+  q: string;
+  cat: string;
+  sect: string;
+  zip: string;
+  hood: string;
+  lat: number;
+  lng: number;
+  radius_mi: number;
+  open_now: boolean;
+  price: number[];
+  min_rating: number;
+  access: string[];
+  opening: string[];
+  sort: string;
+  lim: number;
+  off: number;
+}>;
+export const searchLive = async (a: SearchArgs) =>
+  ok<{ total: number; rows: T.Listing[] }>(await db().rpc("search_listings", a), { total: 0, rows: [] });
+/** Cached lists leave out "open now", because a stored page could be out of date. Live searches include it. */
+export const getListings = cached(
+  "listings",
+  async (a: SearchArgs) => {
+    const d = await searchLive(a);
+    return { total: d.total, rows: d.rows.map((r) => ({ ...r, open_now: null })) };
+  },
+  { total: 0, rows: [] },
+);
+export const getBusiness = cached(
+  "business",
+  async (slug: string) =>
+    ok<T.Business | null>(
+      await db()
+        .from("businesses")
+        .select(
+          "*,categories!businesses_primary_category_id_fkey(id,name,slug,path,section,icon),business_locations(*,neighborhoods(name,slug),business_hours(*)),business_categories(categories(name,path,slug)),business_images(id,url,alt,credit),business_services(id,name,description,price),reviews(id,author_name,rating,title,body,created_at,review_replies(body,created_at))",
+        )
+        .eq("slug", slug)
+        .order("sort", { referencedTable: "business_images" })
+        .order("sort", { referencedTable: "business_services" })
+        .order("created_at", { referencedTable: "reviews", ascending: false })
+        .limit(50, { referencedTable: "reviews" })
+        .maybeSingle(),
+      null,
+    ),
+  null,
+);
+export const getNearby = cached(
+  "nearby",
+  async (id: string) =>
+    ok<{ id: string; slug: string; name: string; category: string | null; address: string | null; miles: number }[]>(
+      await db().rpc("nearby_businesses", { biz: id, lim: 6 }),
+      [],
+    ),
+  [],
+);
+export const getAttractions = cached(
+  "attractions",
+  async () =>
+    ok<T.Attraction[]>(
+      await db().from("attractions").select("*").order("featured", { ascending: false }).order("name").limit(1000),
+      [],
+    ),
+  [],
+);
+export const getSchools = cached(
+  "schools",
+  async () => ok<T.School[]>(await db().from("schools").select("*").order("name").limit(1000), []),
+  [],
+);
+export const getHoods = cached(
+  "hoods",
+  async () =>
+    ok<T.Hood[]>(
+      await db().from("neighborhoods").select("*").order("featured", { ascending: false }).order("name"),
+      [],
+    ),
+  [],
+);
+export const getZips = cached(
+  "zips",
+  async () => ok<T.Zip[]>(await db().from("zip_codes").select("*").order("slug"), []),
+  [],
+);
+export const getEvents = cached(
+  "events",
+  async () => {
+    const ev = ok<T.EventRow[]>(
+      await db().from("events").select("*,event_occurrences(id,starts_at,ends_at,all_day,cancelled)").limit(1000),
+      [],
+    );
+    ev.forEach((e) => e.event_occurrences.sort((a, b) => a.starts_at.localeCompare(b.starts_at)));
+    return ev.sort((a, b) =>
+      (a.event_occurrences[0]?.starts_at ?? "9").localeCompare(b.event_occurrences[0]?.starts_at ?? "9"),
+    );
+  },
+  [],
+);
+export const getArticles = cached(
+  "articles",
+  async () =>
+    ok<T.Article[]>(await db().from("articles").select("*").order("published_at", { ascending: false }).limit(500), []),
+  [],
+);
+export const getJobs = cached(
+  "jobs",
+  async () =>
+    ok<T.Job[]>(
+      await db()
+        .from("jobs")
+        .select("*")
+        .gte("expires_at", katyToday())
+        .order("posted_at", { ascending: false })
+        .limit(500),
+      [],
+    ),
+  [],
+);
+export const getEmployers = cached(
+  "employers",
+  async () =>
+    ok<{ id: string; name: string; sector: string; careers_url: string; note: string | null }[]>(
+      await db().from("employers").select("id,name,sector,careers_url,note").order("sort"),
+      [],
+    ),
+  [],
+);
+export const getDeals = cached(
+  "deals",
+  async () =>
+    ok<T.Deal[]>(
+      await db()
+        .from("deals")
+        .select("*,businesses(name,slug,business_locations(address,is_primary))")
+        .or(`ends_on.is.null,ends_on.gte.${katyToday()}`)
+        .order("title"),
+      [],
+    ),
+  [],
+);
+export const getBoundary = cached(
+  "boundary",
+  async (kind: string, ref: string | null) =>
+    ok<GeoJSON.FeatureCollection>(await db().rpc("boundaries", { k: kind, r: ref }), {
+      type: "FeatureCollection",
+      features: [],
+    }),
+  { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection,
+);
+export const getRedirect = cached(
+  "redirect",
+  async (path: string) =>
+    ok<{ to_path: string } | null>(
+      await db().from("redirects").select("to_path").eq("from_path", path).maybeSingle(),
+      null,
+    )?.to_path ?? null,
+  null as string | null,
+);
+/** Listings with too little detail stay out of Google until someone completes them. */
+export const hasSubstance = (b: {
+  summary: string | null;
+  description: string | null;
+  business_locations: { address: string | null }[];
+}) => Boolean(b.summary || b.description || b.business_locations.some((l) => l.address));
+export const getBusinessIndex = cached(
+  "biz-index",
+  async () => {
+    type Row = Parameters<typeof hasSubstance>[0] & { slug: string; updated_at: string };
+    const all: { slug: string; updated_at: string }[] = [];
+    for (let i = 0; ; i += 1000) {
+      const rows = ok<Row[]>(
+        await db()
+          .from("businesses")
+          .select("slug,updated_at,summary,description,business_locations(address)")
+          .eq("status", "published")
+          .order("slug")
+          .range(i, i + 999),
+        [],
+      );
+      all.push(...rows.filter(hasSubstance).map(({ slug, updated_at }) => ({ slug, updated_at })));
+      if (rows.length < 1000) return all;
+    }
+  },
+  [],
+);
+export const upcoming = (e: T.EventRow, now = Date.now()) =>
+  e.event_occurrences.filter(
+    (o) => !o.cancelled && new Date(o.ends_at ?? o.starts_at).getTime() > now - (o.ends_at ? 0 : 6 * 3600e3),
+  );

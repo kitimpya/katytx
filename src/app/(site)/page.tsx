@@ -1,0 +1,247 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { ArticleCard, AttractionCard, HoodCard, ListingCard } from "@/components/site/cards";
+import { Section, TileLink } from "@/components/site/bits";
+import { Icon } from "@/components/site/icon";
+import { SearchBox } from "@/components/site/search-box";
+import { AddressTool } from "@/components/tools/address-tool";
+import { EventsBrowser } from "@/components/tools/events-calendar";
+import { ExploreMap } from "@/components/tools/explore-map";
+import { newOpenings } from "@/components/pages/lists";
+import {
+  getArticles,
+  getAttractions,
+  getCounts,
+  getEvents,
+  getHoods,
+  getListings,
+  getPage,
+  getSettings,
+  upcoming,
+} from "@/lib/data";
+import { SITE } from "@/lib/env";
+import { katyToday, safeUrl } from "@/lib/format";
+import { JsonLd, meta } from "@/lib/seo";
+export const revalidate = 3600;
+export async function generateMetadata(): Promise<Metadata> {
+  const p = await getPage("/");
+  return meta({
+    title: p?.seo_title ?? "Katy, Texas – Local Guide, Things to Do & ZIP Codes",
+    description: p?.meta_description,
+    path: "/",
+  });
+}
+const POP = [
+  ["/zip-codes/", "MapPin", "ZIP Codes"],
+  ["/map/", "Map", "Katy Map"],
+  ["/restaurants/", "UtensilsCrossed", "Restaurants"],
+  ["/things-to-do/", "FerrisWheel", "Things to Do"],
+  ["/things-to-do/parks/", "Trees", "Parks"],
+  ["/schools/", "GraduationCap", "Schools"],
+  ["/events/", "CalendarDays", "Events"],
+  ["/shopping/", "ShoppingBag", "Shopping"],
+  ["/travel/hotels/", "Hotel", "Hotels"],
+  ["/prayer-times/", "Moon", "Prayer Times"],
+  ["/jobs/", "Briefcase", "Jobs"],
+  ["/directory/", "Wrench", "Local Services"],
+];
+export default async function Home() {
+  const [s, att, hoods, ev, counts, feat, art, fresh] = await Promise.all([
+      getSettings(),
+      getAttractions(),
+      getHoods(),
+      getEvents(),
+      getCounts(),
+      getListings({ lim: 6, sort: "best" }),
+      getArticles(),
+      newOpenings(),
+    ]),
+    rest = (
+      await Promise.all(
+        ["mexican", "seafood", "vietnamese", "steakhouses", "korean", "coffee-shops"].map((c) =>
+          getListings({ cat: c, sect: "restaurants", lim: 1 }),
+        ),
+      )
+    ).flatMap((r) => r.rows);
+  const featured = feat.rows.filter((b) => b.featured),
+    cuisines = counts
+      .filter((c) => c.section === "restaurants" && c.n > 0)
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 10),
+    arts = s.home.featured_articles?.length
+      ? art.filter((a) => s.home.featured_articles.includes(a.id))
+      : art.slice(0, 3);
+  return (
+    <>
+      <JsonLd
+        data={[
+          { "@type": "WebSite", name: s.site.name, url: SITE + "/" },
+          {
+            "@type": "Organization",
+            name: s.site.name,
+            url: SITE + "/",
+            logo: `${SITE}/icon.svg`,
+            ...(s.site.contact_email ? { email: s.site.contact_email } : {}),
+            sameAs: Object.values(s.social).filter((u) => safeUrl(u)),
+          },
+        ]}
+      />
+      <section className="relative isolate bg-navy">
+        <Image
+          src={s.home.hero_image || "/images/lacenterra-clock-tower.jpg"}
+          alt="Clock tower at LaCenterra in Cinco Ranch, Katy, Texas"
+          fill
+          priority
+          sizes="(max-width:768px) 100vw, 65vw"
+          quality={70}
+          className="!left-auto -z-10 object-cover object-[30%_12%] opacity-35 md:!w-[62%] md:opacity-100"
+        />
+        <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#102A43_38%,rgba(16,42,67,.55)_58%,rgba(16,42,67,.12)_100%)] md:block" />
+        <div className="wrap py-16 sm:py-24">
+          <h1 className="max-w-2xl text-4xl font-extrabold !text-white sm:text-6xl sm:leading-[1.05]">
+            {s.home.hero_title}
+          </h1>
+          <p className="mt-4 max-w-xl text-lg leading-7 text-white">{s.home.hero_text}</p>
+          <div className="mt-7 max-w-2xl">
+            <SearchBox />
+          </div>
+          <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white">
+            Popular:{" "}
+            {[
+              ["Typhoon Texas", "/things-to-do/typhoon-texas/"],
+              ["Katy weather", "/weather/"],
+              ["Katy to Houston", "/travel/katy-to-houston/"],
+              ["City of Katy jobs", "/jobs/city-of-katy/"],
+            ].map(([l, u]) => (
+              <Link key={u} href={u} className="py-0.5 font-semibold underline underline-offset-4">
+                {l}
+              </Link>
+            ))}
+          </p>
+        </div>
+        {s.home.hero_credit && <p className="absolute right-3 bottom-2 text-xs text-white">{s.home.hero_credit}</p>}
+      </section>
+      <div className="wrap">
+        <section className="relative z-10 -mt-6" aria-label="Popular categories">
+          <ul className="panel grid grid-cols-3 divide-border overflow-hidden sm:grid-cols-4 lg:grid-cols-6">
+            {POP.map(([u, i, l]) => (
+              <li key={u}>
+                <Link
+                  href={u}
+                  className="flex flex-col items-center gap-2 px-2 py-5 text-center text-sm font-semibold text-navy transition-colors hover:bg-accent"
+                >
+                  <Icon name={i} className="size-7 text-teal-dark" />
+                  {l}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <Section title="Find a Katy ZIP code" href="/zip-codes/" more="ZIP code map">
+          <div className="panel p-5 sm:p-6">
+            <AddressTool
+              mode="zip"
+              map={false}
+              hoods={hoods.map((h) => ({ name: h.name, slug: h.slug, zip_code: h.zip_code }))}
+            />
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {["77449", "77450", "77493", "77494"].map((z) => (
+                <li key={z}>
+                  <Link href={`/zip-codes/${z}/`} className="chip">
+                    {z}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Section>
+        <Section title="Explore the Katy map" href="/map/" more="Open full map">
+          <ExploreMap className="h-[460px]" layers={false} />
+        </Section>
+        <Section title="Popular things to do" href="/things-to-do/">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {att
+              .filter((a) => a.featured)
+              .slice(0, 6)
+              .map((a) => (
+                <AttractionCard key={a.id} a={a} />
+              ))}
+          </div>
+        </Section>
+        <Section title="Upcoming events" href="/events/" more="Full calendar">
+          <EventsBrowser compact events={ev.filter((e) => upcoming(e).length)} today={katyToday()} />
+        </Section>
+        <Section title="Popular neighborhoods" href="/neighborhoods/">
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {hoods
+              .filter((h) => h.featured)
+              .slice(0, 6)
+              .map((h) => (
+                <HoodCard key={h.id} h={h} />
+              ))}
+          </div>
+        </Section>
+        <Section title="Restaurants" href="/restaurants/" more="All cuisines">
+          <ul className="mb-5 flex flex-wrap gap-2">
+            {cuisines.map((c) => (
+              <li key={c.path}>
+                <Link href={c.path} className="chip">
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {rest.map((b) => (
+              <ListingCard key={b.id} b={b} />
+            ))}
+          </div>
+        </Section>
+        {featured.length > 0 && (
+          <Section title="Featured businesses" href="/directory/">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {featured.map((b) => (
+                <ListingCard key={b.id} b={b} />
+              ))}
+            </div>
+          </Section>
+        )}
+        {fresh.total > 0 && (
+          <Section title="New and coming soon" href="/new-businesses/">
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {fresh.rows.slice(0, 6).map((b) => (
+                <ListingCard key={b.id} b={b} />
+              ))}
+            </div>
+          </Section>
+        )}
+        <Section title="Local resources">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["/weather/", "CloudSun", "Weather", "Today and 7 days"],
+              ["/map/counties/", "Map", "County finder", "Harris, Fort Bend or Waller"],
+              ["/utilities/", "Droplets", "Utilities", "Water, trash and power"],
+              ["/schools/calendar/", "CalendarDays", "School calendar", "Katy ISD 2026–2027"],
+              ["/libraries/", "Library", "Libraries", "Branches and cards"],
+              ["/travel/", "Car", "Distance calculator", "Miles, time and route"],
+              ["/travel/gas-prices/", "Fuel", "Fuel cost", "Price your trip"],
+              ["/time/", "Clock", "Local time", "Central Time"],
+            ].map(([u, i, t, d]) => (
+              <TileLink key={u} href={u} icon={<Icon name={i} />} title={t} sub={d} />
+            ))}
+          </div>
+        </Section>
+        {arts.length > 0 && (
+          <Section title="Latest local guides" href="/guides/">
+            <div className="grid gap-4 md:grid-cols-3">
+              {arts.map((a) => (
+                <ArticleCard key={a.id} a={a} />
+              ))}
+            </div>
+          </Section>
+        )}
+      </div>
+    </>
+  );
+}

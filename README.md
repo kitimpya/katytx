@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Explore Katy TX
 
-## Getting Started
+Local guide and business directory for Katy, Texas. Next.js, TypeScript, Tailwind CSS, Supabase and MapLibre.
 
-First, run the development server:
+- **Put it online:** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) (Supabase, GitHub, Vercel, administrator account)
+- **What is finished and what is left:** [PROJECT_STATUS.md](PROJECT_STATUS.md)
+
+## Run it on your computer
+
+You need Node.js 22 or newer and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npx supabase start          # local database, sign-in and storage
+cp .env.example .env.local  # then paste the local values that the last command printed
+npm run db:reset            # tables, Katy data and sample accounts
+npm run dev                 # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sample accounts exist only in the local database. The script refuses to run against a live project.
+Password for all: `local-test-only-1`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Email | Opens |
+| --- | --- |
+| admin@example.test | `/admin/` |
+| owner@example.test | `/dashboard/business/` |
+| visitor@example.test | `/dashboard/` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Commands
 
-## Learn More
+| Command | What it does |
+| --- | --- |
+| `npm run setup` | Creates the database in a new Supabase project |
+| `npm run make-admin -- you@example.com` | Makes a registered person an administrator |
+| `npm run typecheck`, `npm run lint`, `npm test` | Code checks, logic tests and permission tests |
+| `npm run test:e2e` | Browser test of every main workflow. Run `db:reset`, `build` and `start` first |
+| `npm run test:links` | Visits every public page and link |
 
-To learn more about Next.js, take a look at the following resources:
+## Where things are
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Folder | Contents |
+| --- | --- |
+| `src/app/(site)` | Public pages. `[...path]` serves every landing page, category, school, event and guide |
+| `src/components/pages` | Page layouts, chosen by the "Layout" of each page in Admin > Pages |
+| `src/components/tools` | ZIP finder, maps, distance, fuel, prayer times, time, weather, calendar |
+| `src/app/admin`, `src/app/dashboard` | The four dashboards |
+| `src/lib/admin/resources.ts` | The fields shown for each content type in Admin. Add a field here and in a migration |
+| `src/app/actions` | Everything that saves data. Each action checks who is asking |
+| `supabase/migrations` | Tables, Row Level Security, search and reports |
+| `supabase/seed/reference.sql` | Starting Katy data, built by `scripts/seed-builder` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it stays safe and fast
 
-## Deploy on Vercel
+- Permissions live in the database (Row Level Security), so a mistake in a page cannot expose or change private data.
+- Public pages are stored as static HTML. They refresh when you save something in a dashboard, and once an hour.
+- Reviews, listings, events, jobs and offers always wait for approval.
+- Empty categories and listings without an address or description are hidden from Google until they have content.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Data and credits
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Data | Source | Terms |
+| --- | --- | --- |
+| Basic listings, parks, places | OpenStreetMap contributors | [ODbL](https://www.openstreetmap.org/copyright). Keep the footer credit. If you publish the data itself, share it under the same license |
+| Boundaries, population | U.S. Census Bureau | Public domain |
+| Public and private schools | National Center for Education Statistics | Public domain |
+| Weather | National Weather Service | Public domain |
+| Map tiles | OpenFreeMap | Free, credit shown on the map |
+| Homepage photo | LaCenterra Clock Tower by Codelongandpros, Wikimedia Commons | CC0 |

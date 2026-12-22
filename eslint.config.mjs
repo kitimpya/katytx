@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
   ]),
+  // Dashboards show small previews of files the person just uploaded.
+  { files: ["src/components/dash/**", "src/components/site/logo.tsx"], rules: { "@next/next/no-img-element": "off" } },
 ]);
 
 export default eslintConfig;

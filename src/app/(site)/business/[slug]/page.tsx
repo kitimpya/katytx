@@ -1,0 +1,542 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound, permanentRedirect } from "next/navigation";
+import { BadgeCheck, CalendarCheck, ExternalLink, MapPin, Navigation, Phone } from "lucide-react";
+import { FavoriteButton, RecordView, ShareButton } from "@/components/site/actions";
+import { Faqs, PageHead, Section, Stars, TileLink } from "@/components/site/bits";
+import { InquiryForm, OpenBadge, ReportReview, ReviewForm } from "@/components/site/business-widgets";
+import { ListingCard } from "@/components/site/cards";
+import { Icon } from "@/components/site/icon";
+import { MapView } from "@/components/site/map-view";
+import { PageEntity } from "@/components/site/tracker";
+import { getBusiness, getListings, getNearby, getRedirect, hasSubstance } from "@/lib/data";
+import { addDays, directions, fmtDate, katyToday, safeUrl, telHref } from "@/lib/format";
+import { label, schemaHours, slots, week } from "@/lib/hours";
+import { JsonLd, abs, meta } from "@/lib/seo";
+import type { Business } from "@/lib/types";
+export const revalidate = 3600;
+export const generateStaticParams = async () => [] as { slug: string }[];
+type P = { params: Promise<{ slug: string }> };
+const main = (b: Business) => b.business_locations.find((l) => l.is_primary) ?? b.business_locations[0];
+const full = (l?: Business["business_locations"][number]) =>
+  l ? [l.address, `${l.city ?? "Katy"}, TX ${l.zip_code ?? ""}`.trim()].filter(Boolean).join(", ") : "Katy, Texas";
+const article = (s: string) => (/^[aeiou]/i.test(s) ? "an" : "a");
+const kind = (b: Business) => {
+  const n = b.categories?.name ?? "business";
+  const m: Record<string, string> = {
+    churches: "church",
+    hospitals: "hospital or emergency room",
+    mosques: "mosque",
+    hotels: "hotel",
+    "gas-stations": "gas station",
+    banks: "bank",
+    dentists: "dental office",
+    "coffee-shops": "coffee shop",
+    "grocery-stores": "grocery store",
+    pharmacies: "pharmacy",
+    "hair-salons": "hair salon",
+    gyms: "gym",
+    apartments: "apartment community",
+  };
+  return (
+    m[b.categories?.slug ?? ""] ??
+    (b.categories?.section === "restaurants" ? "restaurant or cafe" : `business listed under ${n}`)
+  );
+};
+const auto = (b: Business) => {
+  const l = main(b),
+    k = kind(b);
+  return `${b.name} is ${article(k)} ${k} ${l?.address ? `at ${full(l)}` : `in the Katy, Texas ${l?.zip_code ?? ""} area`}.`;
+};
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const b = await getBusiness((await params).slug);
+  if (!b) return { title: "Business not found", robots: { index: false } };
+  const l = main(b);
+  return meta({
+    title: b.seo_title ?? `${b.name}${l?.address ? `, ${l.address}` : ""}, Katy, TX ${l?.zip_code ?? ""}`.trim(),
+    description: b.meta_description ?? b.summary ?? `${auto(b)} See the address, phone, hours, map and reviews.`,
+    path: `/business/${b.slug}/`,
+    image: b.cover_url,
+    noindex: !hasSubstance(b),
+  });
+}
+export default async function Page({ params }: P) {
+  const slug = (await params).slug,
+    b = await getBusiness(slug);
+  if (!b) {
+    const to = await getRedirect(`/business/${slug}/`);
+    if (to) permanentRedirect(to);
+    notFound();
+  }
+  const l = main(b),
+    [near, rel] = await Promise.all([
+      getNearby(b.id),
+      b.categories
+        ? getListings({
+            cat: b.categories.slug,
+            sect: b.categories.section,
+            lim: 7,
+            ...(l?.latitude ? { lat: l.latitude, lng: l.longitude!, sort: "distance" } : {}),
+          })
+        : { total: 0, rows: [] },
+    ]);
+  const t = b.categories?.section === "restaurants" ? "restaurant" : "business",
+    web = safeUrl(b.website),
+    book = safeUrl(b.booking_url),
+    today = katyToday(),
+    h = l?.business_hours ?? [],
+    T = (type: string, lab?: string) => ({ "data-track": type, "data-type": t, "data-id": b.id, "data-label": lab }),
+    soc = (
+      [
+        ["Facebook", b.facebook],
+        ["Instagram", b.instagram],
+        ["X", b.x_url],
+        ["YouTube", b.youtube],
+      ] as const
+    )
+      .map(([n, u]) => [n, safeUrl(u)] as const)
+      .filter(([, u]) => u);
+  const ld = {
+    "@type":
+      b.categories?.section === "restaurants"
+        ? "Restaurant"
+        : ((
+            {
+              dentists: "Dentist",
+              hotels: "Hotel",
+              gyms: "ExerciseGym",
+              hospitals: "Hospital",
+              pharmacies: "Pharmacy",
+              churches: "Church",
+              mosques: "Mosque",
+              "auto-repair": "AutoRepair",
+              "car-dealers": "AutoDealer",
+              "hair-salons": "HairSalon",
+              "nail-salons": "NailSalon",
+              plumbers: "Plumber",
+              electricians: "Electrician",
+              "gas-stations": "GasStation",
+              "grocery-stores": "GroceryStore",
+            } as Record<string, string>
+          )[b.categories?.slug ?? ""] ?? "LocalBusiness"),
+    name: b.name,
+    url: abs(`/business/${b.slug}/`),
+    ...(b.summary ? { description: b.summary } : {}),
+    address: {
+      "@type": "PostalAddress",
+      ...(l?.address ? { streetAddress: l.address } : {}),
+      addressLocality: l?.city ?? "Katy",
+      addressRegion: "TX",
+      ...(l?.zip_code ? { postalCode: l.zip_code } : {}),
+      addressCountry: "US",
+    },
+    ...(l?.latitude ? { geo: { "@type": "GeoCoordinates", latitude: l.latitude, longitude: l.longitude } } : {}),
+    ...(b.phone ? { telephone: b.phone } : {}),
+    ...(web || soc.length ? { sameAs: [web, ...soc.map(([, u]) => u)].filter(Boolean) } : {}),
+    ...(b.price_range ? { priceRange: "$".repeat(b.price_range) } : {}),
+    ...(b.cover_url || b.logo_url ? { image: abs((b.cover_url || b.logo_url)!) } : {}),
+    ...(schemaHours(h).length ? { openingHoursSpecification: schemaHours(h) } : {}),
+    ...(b.rating_count
+      ? {
+          aggregateRating: { "@type": "AggregateRating", ratingValue: b.rating_avg, reviewCount: b.rating_count },
+          review: b.reviews.slice(0, 5).map((r) => ({
+            "@type": "Review",
+            author: { "@type": "Person", name: r.author_name },
+            datePublished: r.created_at.slice(0, 10),
+            reviewRating: { "@type": "Rating", ratingValue: r.rating },
+            reviewBody: r.body,
+          })),
+        }
+      : {}),
+  };
+  const facts = (
+    [
+      ["Price range", b.price_range ? "$".repeat(b.price_range) : ""],
+      ["Payment", b.payment_methods.join(", ")],
+      ["Parking", b.parking],
+      ["Accessibility", b.accessibility.join(", ")],
+      ["Amenities", b.amenities.join(", ")],
+      [
+        "Neighborhood",
+        l?.neighborhoods && (
+          <Link key="n" className="text-primary underline" href={`/neighborhoods/${l.neighborhoods.slug}/`}>
+            {l.neighborhoods.name} area
+          </Link>
+        ),
+      ],
+      ["County", l?.county],
+    ] as [string, React.ReactNode][]
+  ).filter(([, v]) => v);
+  return (
+    <>
+      <PageEntity type={t} id={b.id} />
+      <RecordView type={t} id={b.id} />
+      <JsonLd data={ld} />
+      <PageHead
+        crumbs={[
+          ...(b.categories
+            ? [
+                {
+                  label:
+                    b.categories.section === "restaurants"
+                      ? "Restaurants"
+                      : b.categories.section === "shopping"
+                        ? "Shopping"
+                        : "Directory",
+                  href: `/${b.categories.section}/`,
+                },
+                { label: b.categories.name.replace(" in Katy, Texas", ""), href: b.categories.path },
+              ]
+            : []),
+          { label: b.name, href: `/business/${b.slug}/` },
+        ]}
+        h1={b.name}
+        intro={b.summary ?? auto(b)}
+      >
+        <div className="mt-3 flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1">
+          {b.opening_status === "coming_soon" ? (
+            <span className="font-bold text-[#8A5300]">Opening {b.opened_on ? fmtDate(b.opened_on) : "soon"}</span>
+          ) : b.opening_status === "temporarily_closed" ? (
+            <span className="font-bold text-[#B3261E]">Temporarily closed</span>
+          ) : (
+            h.length > 0 && <OpenBadge hours={slots(h, today, addDays(today, -1))} />
+          )}
+          <Stars avg={b.rating_avg} count={b.rating_count} />
+          {b.verified && (
+            <span className="inline-flex items-center gap-1 font-semibold text-primary">
+              <BadgeCheck className="size-5" aria-hidden />
+              Verified listing
+            </span>
+          )}
+        </div>
+        <div className="mt-5 flex flex-wrap gap-2">
+          {b.phone && (
+            <a className="btn btn-primary" href={telHref(b.phone)} {...T("phone_click")}>
+              <Phone className="size-4" aria-hidden />
+              {b.phone}
+            </a>
+          )}
+          {book && (
+            <a className="btn btn-teal" href={book} rel="noopener nofollow" target="_blank" {...T("booking_click")}>
+              <CalendarCheck className="size-4" aria-hidden />
+              Book
+            </a>
+          )}
+          {l?.latitude && (
+            <a
+              className="btn btn-outline"
+              href={directions(l, b.name)}
+              rel="noopener"
+              target="_blank"
+              {...T("directions_click", l.label ?? l.address ?? undefined)}
+            >
+              <Navigation className="size-4" aria-hidden />
+              Get directions
+            </a>
+          )}
+          {web && (
+            <a className="btn btn-outline" href={web} rel="noopener nofollow" target="_blank" {...T("website_click")}>
+              <ExternalLink className="size-4" aria-hidden />
+              Website
+            </a>
+          )}
+          <FavoriteButton type={t} id={b.id} name={b.name} />
+          <ShareButton title={b.name} id={b.id} type={t} />
+        </div>
+      </PageHead>
+      <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
+        <div className="min-w-0">
+          {b.cover_url && (
+            <figure className="mb-8">
+              <div className="relative aspect-[2/1] overflow-hidden rounded-xl">
+                <Image
+                  src={b.cover_url}
+                  alt={b.cover_alt || b.name}
+                  fill
+                  priority
+                  sizes="(max-width:1024px) 100vw, 800px"
+                  className="object-cover"
+                />
+              </div>
+              {b.image_credit && (
+                <figcaption className="mt-1 text-xs text-muted-foreground">{b.image_credit}</figcaption>
+              )}
+            </figure>
+          )}
+          {b.description && (
+            <section className="mb-10">
+              <h2 className="text-2xl font-bold">About</h2>
+              <p className="mt-3 max-w-[68ch] leading-7 whitespace-pre-line">{b.description}</p>
+            </section>
+          )}
+          {b.business_services.length > 0 && (
+            <section className="mb-10">
+              <h2 className="text-2xl font-bold">Products and services</h2>
+              <ul className="panel mt-4 divide-y divide-border">
+                {b.business_services.map((s) => (
+                  <li key={s.id} className="flex justify-between gap-6 px-5 py-3.5">
+                    <div>
+                      <p className="font-semibold text-navy">{s.name}</p>
+                      {s.description && <p className="text-sm">{s.description}</p>}
+                    </div>
+                    {s.price && <p className="shrink-0 font-semibold">{s.price}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {b.business_images.length > 0 && (
+            <section className="mb-10">
+              <h2 className="text-2xl font-bold">Photos</h2>
+              <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {b.business_images.map((i) => (
+                  <li key={i.id}>
+                    <a href={i.url} className="relative block aspect-[4/3] overflow-hidden rounded-lg">
+                      <Image
+                        src={i.url}
+                        alt={i.alt || `${b.name} photo`}
+                        fill
+                        sizes="(max-width:640px) 50vw, 270px"
+                        className="object-cover"
+                      />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {l?.latitude && (
+            <section>
+              <h2 className="text-2xl font-bold">{b.business_locations.length > 1 ? "Locations" : "Location"}</h2>
+              <MapView
+                className="mt-4 h-[340px]"
+                points={b.business_locations
+                  .filter((x) => x.latitude)
+                  .map((x) => ({
+                    n: x.label ?? b.name,
+                    y: x.latitude!,
+                    x: x.longitude!,
+                    a: x.address,
+                    g: t === "restaurant" ? "Restaurants" : "Services",
+                  }))}
+              />
+              {b.business_locations.length > 1 && (
+                <ul className="panel mt-4 divide-y divide-border">
+                  {b.business_locations.map((x) => (
+                    <li key={x.id} className="flex flex-wrap justify-between gap-3 px-5 py-3.5">
+                      <span>
+                        {x.label && <strong className="block text-navy">{x.label}</strong>}
+                        {full(x)}
+                        {x.phone && `, ${x.phone}`}
+                      </span>
+                      <a
+                        className="font-semibold text-primary underline"
+                        href={directions(x, b.name)}
+                        rel="noopener"
+                        target="_blank"
+                        {...T("directions_click", x.label ?? x.address ?? undefined)}
+                      >
+                        Directions
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          <section className="mt-12" id="reviews">
+            <h2 className="text-2xl font-bold">Reviews</h2>
+            {b.reviews.length ? (
+              <ul className="mt-4 space-y-4">
+                {b.reviews.map((r) => {
+                  const y = Array.isArray(r.review_replies) ? r.review_replies[0] : r.review_replies;
+                  return (
+                    <li key={r.id} className="panel p-5">
+                      <p className="flex flex-wrap items-center gap-x-3">
+                        <strong className="text-navy">{r.author_name}</strong>
+                        <span role="img" aria-label={`${r.rating} out of 5 stars`} className="text-[#B45309]">
+                          {"★".repeat(r.rating)}
+                          <span className="text-[#C9D3E0]">{"★".repeat(5 - r.rating)}</span>
+                        </span>
+                        <span className="text-sm text-muted-foreground">{fmtDate(r.created_at)}</span>
+                      </p>
+                      {r.title && <p className="mt-2 font-semibold text-navy">{r.title}</p>}
+                      <p className="mt-1 leading-7 whitespace-pre-line">{r.body}</p>
+                      {y && (
+                        <div className="mt-3 border-l-4 border-teal pl-4">
+                          <p className="text-sm font-semibold text-navy">Reply from {b.name}</p>
+                          <p className="text-sm leading-6">{y.body}</p>
+                        </div>
+                      )}
+                      <ReportReview id={r.id} />
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="mt-2 mb-4">No reviews yet.</p>
+            )}
+            <div className="mt-5">
+              <ReviewForm id={b.id} name={b.name} />
+            </div>
+          </section>
+          <Faqs items={b.faqs} />
+        </div>
+        <aside className="space-y-5">
+          <section className="panel p-5">
+            <h2 className="text-lg font-bold">Hours</h2>
+            {h.some((x) => x.day != null) ? (
+              <table className="mt-3 w-full text-sm">
+                <tbody>
+                  {week(h).map((d) => (
+                    <tr
+                      key={d.d}
+                      className={d.d === new Date(today + "T12:00:00Z").getUTCDay() ? "font-bold text-navy" : ""}
+                    >
+                      <th scope="row" className="py-1.5 text-left font-[inherit]">
+                        {d.day}
+                      </th>
+                      <td className="py-1.5 text-right">{label(d.h)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p className="mt-2 text-sm">We do not have confirmed hours. Call before you visit.</p>
+            )}
+            {h.filter((x) => x.date && x.date >= today).length > 0 && (
+              <>
+                <h3 className="mt-4 text-sm font-bold">Holiday hours</h3>
+                <ul className="mt-1 text-sm">
+                  {h
+                    .filter((x) => x.date && x.date >= today)
+                    .map((x) => (
+                      <li key={x.date} className="flex justify-between py-1">
+                        <span>
+                          {fmtDate(x.date)}
+                          {x.note && ` (${x.note})`}
+                        </span>
+                        <span>{label([x])}</span>
+                      </li>
+                    ))}
+                </ul>
+              </>
+            )}
+          </section>
+          <section className="panel p-5">
+            <h2 className="text-lg font-bold">Details</h2>
+            <p className="mt-3 flex gap-2">
+              <MapPin className="mt-0.5 size-5 shrink-0 text-teal-dark" aria-hidden />
+              {full(l)}
+            </p>
+            <dl className="mt-3 space-y-2 text-sm">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt className="inline text-muted-foreground">{k}: </dt>
+                  <dd className="inline font-medium">{v}</dd>
+                </div>
+              ))}
+              {b.email && (
+                <div>
+                  <dt className="inline text-muted-foreground">Email: </dt>
+                  <dd className="inline">
+                    <a className="text-primary underline" href={`mailto:${b.email}`} {...T("email_click")}>
+                      {b.email}
+                    </a>
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {b.business_categories.length > 1 && (
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {b.business_categories.map(
+                  (c) =>
+                    c.categories && (
+                      <li key={c.categories.path}>
+                        <Link className="chip" href={c.categories.path}>
+                          {c.categories.name.replace(" in Katy, Texas", "")}
+                        </Link>
+                      </li>
+                    ),
+                )}
+              </ul>
+            )}
+            {soc.length > 0 && (
+              <p className="mt-4 flex gap-4 text-sm">
+                {soc.map(([n, u]) => (
+                  <a key={n} className="font-semibold text-primary underline" href={u!} rel="noopener nofollow">
+                    {n}
+                  </a>
+                ))}
+              </p>
+            )}
+            {b.claimed && (
+              <div className="mt-5">
+                <InquiryForm id={b.id} name={b.name} />
+              </div>
+            )}
+          </section>
+          {!b.claimed && (
+            <section className="rounded-xl bg-accent p-5">
+              <h2 className="font-bold">Is this your business?</h2>
+              <p className="mt-1 text-sm">Claim it free to add photos, hours and services.</p>
+              <Link className="btn btn-teal mt-3" prefetch={false} href={`/dashboard/claim/?business=${b.id}`}>
+                Claim this business
+              </Link>
+            </section>
+          )}
+          <p className="text-sm text-muted-foreground">
+            Updated {fmtDate(b.updated_at)}.{" "}
+            {b.source_url && b.source?.startsWith("OpenStreetMap") ? (
+              <>
+                Basic details from{" "}
+                <a className="underline" href={b.source_url} rel="noopener">
+                  OpenStreetMap
+                </a>
+                .{" "}
+              </>
+            ) : null}
+            {b.last_verified ? `Checked ${fmtDate(b.last_verified)}. ` : "Not yet verified by us. "}
+            <Link
+              className="underline"
+              prefetch={false}
+              href={`/report-a-problem/?page=${encodeURIComponent(`/business/${b.slug}/`)}`}
+            >
+              Report incorrect information
+            </Link>
+          </p>
+        </aside>
+      </div>
+      <div className="wrap">
+        {near.length > 0 && (
+          <Section title="Nearby">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {near.map((n) => (
+                <TileLink
+                  key={n.id}
+                  href={`/business/${n.slug}/`}
+                  icon={<Icon name="MapPin" />}
+                  title={n.name}
+                  sub={`${n.category ?? "Business"}, ${n.miles} mi`}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
+        {rel.rows.filter((x) => x.id !== b.id).length > 0 && b.categories && (
+          <Section title={`More ${b.categories.name.replace(" in Katy, Texas", "")}`} href={b.categories.path}>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {rel.rows
+                .filter((x) => x.id !== b.id)
+                .slice(0, 6)
+                .map((x) => (
+                  <ListingCard key={x.id} b={x} />
+                ))}
+            </div>
+          </Section>
+        )}
+      </div>
+    </>
+  );
+}
