@@ -61,6 +61,11 @@ try {
   await db.query(
     "insert into public.user_roles (user_id, role) select id, 'visitor' from public.profiles on conflict do nothing",
   );
+  // "super_admin" in app_metadata can only be set from the Supabase side, never by the person signing in.
+  const marked = await db.query(`insert into public.user_roles (user_id, role)
+    select u.id, r from auth.users u, unnest(array['admin','super_admin']) r
+    where u.raw_app_meta_data ->> 'super_admin' = 'true' and u.email_confirmed_at is not null on conflict do nothing returning user_id`);
+  if (marked.rowCount) console.log("The account marked as super administrator in Supabase now has that role.");
   const boss = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
   if (boss) {
     await db.query("insert into private.super_admin_emails (email) values ($1) on conflict do nothing", [boss]);
