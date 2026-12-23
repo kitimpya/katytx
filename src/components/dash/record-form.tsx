@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";

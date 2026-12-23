@@ -344,4 +344,32 @@ describe.skipIf(!local)("who can do what", () => {
         b!.map((x) => x.id),
       );
   });
+  it("only administrators give badges, and notes stay private", async () => {
+    for (const c of [anon, visitor, owner]) {
+      expect((await c.rpc("give_badge", { biz: mine, kind: "editors-pick" })).error).toBeTruthy();
+      expect((await c.rpc("admin_badges")).error).toBeTruthy();
+      expect((await c.from("business_badges").insert({ business_id: mine, badge: "editors-pick" })).error).toBeTruthy();
+    }
+    expect((await admin.rpc("give_badge", { biz: mine, kind: "verified", why: "Private reason" })).error).toBeNull();
+    expect((await admin.rpc("give_badge", { biz: mine, kind: "made-up" })).error).toBeTruthy();
+    const { data } = await anon.from("business_badges").select("badge,expires_on").eq("business_id", mine);
+    expect(data).toEqual([{ badge: "verified", expires_on: null }]);
+    expect((await anon.from("business_badges").select("note")).error).toBeTruthy();
+    expect((await owner.from("business_badges").select("note")).error).toBeTruthy();
+    expect((await anon.from("businesses").select("verified").eq("id", mine).single()).data!.verified).toBe(true);
+    const id = (await admin.rpc("admin_badges")).data!.find((x: { business_id: string }) => x.business_id === mine).id;
+    expect((await owner.rpc("take_badge", { award: id })).error).toBeTruthy();
+    expect((await admin.rpc("take_badge", { award: id })).error).toBeNull();
+    expect((await anon.from("businesses").select("verified").eq("id", mine).single()).data!.verified).toBe(false);
+  });
+  it("an ended session stops working at once", async () => {
+    const c = await as("other");
+    expect((await c.rpc("my_session")).data?.email).toBe("other@example.test");
+    expect((await anon.rpc("my_session")).error).toBeTruthy();
+    const token = (await c.auth.getSession()).data.session!.access_token,
+      old = createClient(url, key, { ...o, global: { headers: { Authorization: `Bearer ${token}` } } });
+    expect((await old.rpc("my_session")).data).toBeTruthy();
+    await c.auth.signOut();
+    expect((await old.rpc("my_session")).data).toBeNull();
+  });
 });

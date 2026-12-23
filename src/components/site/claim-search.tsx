@@ -36,7 +36,7 @@ export function ClaimSearch() {
         </label>
         <input
           id="cq"
-          className="field !h-12 flex-1 !text-base"
+          className="field !h-12 !text-base sm:flex-1"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Business name"

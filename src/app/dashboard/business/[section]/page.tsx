@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { notFound } from "next/navigation";
 import { deleteOwned, setInquiry } from "@/app/actions/member";
 import { Act } from "@/components/dash/action";

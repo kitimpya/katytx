@@ -52,6 +52,47 @@ export function ListingCard({ b, list }: { b: Listing; list?: boolean }) {
     </article>
   );
 }
+/** An upright card for the homepage, four in a row on a wide screen. */
+export function FeaturedCard({ b }: { b: Listing }) {
+  const pic = b.cover_url || b.logo_url;
+  return (
+    <article className="panel relative flex flex-col overflow-hidden transition-colors hover:border-primary">
+      <div className="relative grid aspect-[16/10] place-items-center bg-[#FBEAE8] text-primary">
+        {pic ? (
+          <Image
+            src={pic}
+            alt={b.cover_alt ?? ""}
+            fill
+            sizes="(max-width:1024px) 50vw, 300px"
+            className={b.cover_url ? "object-cover" : "object-contain p-5"}
+          />
+        ) : (
+          <Icon name={b.category_icon} className="size-12" />
+        )}
+        {b.featured && (
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-navy px-2.5 py-1 text-xs font-bold text-white">
+            <Icon name="Star" className="size-3.5" />
+            Featured
+          </span>
+        )}
+      </div>
+      <div className="flex-1 p-3.5 sm:p-4">
+        <h3 className="leading-snug font-bold break-words text-navy">
+          <Link href={`/business/${b.slug}/`} className="after:absolute after:inset-0">
+            {b.name}
+          </Link>
+        </h3>
+        <p className="mt-0.5 text-sm text-muted-foreground">{b.category}</p>
+        <p className="mt-1.5 text-sm leading-5">{place(b.address, b.zip_code)}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm empty:hidden">
+          {b.rating_count > 0 && <Stars avg={b.rating_avg} count={b.rating_count} />}
+          {b.verified && <Verified />}
+        </div>
+      </div>
+      <FavoriteButton type={itemType(b.section)} id={b.id} name={b.name} compact />
+    </article>
+  );
+}
 export function AttractionCard({ a }: { a: Attraction }) {
   const k = a.kinds[0];
   return (

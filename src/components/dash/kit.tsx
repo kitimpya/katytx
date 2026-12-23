@@ -1,5 +1,5 @@
 import { Check, type LucideIcon } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 export const Head = ({
   title,
   sub,

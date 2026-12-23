@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { Card, Head } from "@/components/dash/kit";
 import { SettingsForms } from "@/components/dash/settings-forms";
 import { requireAdmin } from "@/lib/auth";

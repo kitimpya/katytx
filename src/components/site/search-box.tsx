@@ -39,7 +39,19 @@ export function SearchBox({
   const id = useId(),
     router = useRouter(),
     box = useRef<HTMLFormElement>(null),
+    input = useRef<HTMLInputElement>(null),
     typed = useRef(false);
+  // Someone can start typing before the scripts have loaded. Pick up what is already in the box.
+  useEffect(() => {
+    const f = requestAnimationFrame(() => {
+      const v = input.current?.value ?? "";
+      if (v && v !== defaultValue) {
+        typed.current = true;
+        setQ(v);
+      }
+    });
+    return () => cancelAnimationFrame(f);
+  }, [defaultValue]);
   useEffect(() => {
     if (!typed.current || q.trim().length < 2) return; // nothing to look up yet
     const ac = new AbortController(),
@@ -94,7 +106,8 @@ export function SearchBox({
       <input
         id={id}
         name="q"
-        value={q}
+        ref={input}
+        defaultValue={defaultValue}
         autoFocus={autoFocus}
         autoComplete="off"
         role="combobox"

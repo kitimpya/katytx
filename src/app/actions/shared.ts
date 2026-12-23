@@ -1,6 +1,6 @@
 "use server";
 import { SB_URL } from "@/lib/env";
-import { updateTag } from "next/cache";
+import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getMe } from "@/lib/auth";
 import { allow } from "@/lib/limit";
 import { userDb } from "@/lib/supabase/server";
@@ -91,7 +91,8 @@ export async function saveHours(location: string, hours: Hr[]): Promise<Result> 
       );
     if (error) return { ok: false, message: error.message };
   }
-  updateTag("content");
+  const { data: at } = await db.from("business_locations").select("business_id").eq("id", location).maybeSingle();
+  refreshContent(...(at ? await businessPaths([at.business_id]) : []));
   return { ok: true };
 }
 export async function saveServices(
@@ -121,7 +122,7 @@ export async function saveServices(
         "id",
         old.map((x) => x.id),
       );
-  updateTag("content");
+  refreshContent(...(await businessPaths([biz])));
   return { ok: true };
 }
 export async function saveGallery(biz: string, items: { url: string; alt: string }[]): Promise<Result> {
@@ -146,7 +147,7 @@ export async function saveGallery(biz: string, items: { url: string; alt: string
         "id",
         old.map((x) => x.id),
       );
-  updateTag("content");
+  refreshContent(...(await businessPaths([biz])));
   return { ok: true };
 }
 export async function saveLocations(biz: string, items: LocIn[]): Promise<Result> {
@@ -184,7 +185,7 @@ export async function saveLocations(biz: string, items: LocIn[]): Promise<Result
       : await db.from("business_locations").insert(row);
     if (error) return { ok: false, message: error.message };
   }
-  updateTag("content");
+  refreshContent(...(await businessPaths([biz])));
   return { ok: true };
 }
 export async function saveCategories(biz: string, ids: string[]): Promise<Result> {
@@ -195,7 +196,7 @@ export async function saveCategories(biz: string, ids: string[]): Promise<Result
     all = [...new Set([...ids, b?.primary_category_id].filter(Boolean))];
   await db.from("business_categories").delete().eq("business_id", biz);
   const { error } = await db.from("business_categories").insert(all.map((c) => ({ business_id: biz, category_id: c })));
-  updateTag("content");
+  refreshContent(...(await businessPaths([biz])));
   return error ? { ok: false, message: error.message } : { ok: true };
 }
 export async function markNotifications(ids?: string[]): Promise<void> {

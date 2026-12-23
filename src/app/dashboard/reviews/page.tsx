@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { deleteOwnReview } from "@/app/actions/member";
 import { Act } from "@/components/dash/action";
 import { Head, None, Pill } from "@/components/dash/kit";

@@ -84,7 +84,7 @@ export function AddressTool({
         <input
           id={"a" + mode}
           list={mode === "zip" ? "hoods" : undefined}
-          className="field !h-12 flex-1 !text-base"
+          className="field !h-12 !text-base sm:flex-1"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder={

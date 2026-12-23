@@ -3,7 +3,7 @@ import { ClaimForm } from "@/components/dash/claim-form";
 import { Head, None } from "@/components/dash/kit";
 import { requireUser } from "@/lib/auth";
 import { userDb } from "@/lib/supabase/server";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 export const metadata = { title: "Claim a Business" };
 export default async function P({ searchParams }: { searchParams: Promise<{ business?: string }> }) {
   const id = (await searchParams).business ?? "",

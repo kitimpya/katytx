@@ -6,6 +6,7 @@ export function Logo({ name = "Explore Katy TX", url, light }: { name?: string; 
       alt={name}
       width={150}
       height={47}
+      loading={light ? "lazy" : undefined}
       className="h-10 w-auto max-w-[180px] object-contain sm:h-12"
     />
   );

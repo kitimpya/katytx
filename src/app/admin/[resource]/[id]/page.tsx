@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { notFound } from "next/navigation";
 import {
   CategoriesEditor,
@@ -11,6 +11,7 @@ import {
 } from "@/components/dash/business-extras";
 import { Head } from "@/components/dash/kit";
 import { RecordForm } from "@/components/dash/record-form";
+import { GiveBadge, type Given } from "@/components/dash/badges";
 import { DeleteRecord } from "@/components/dash/delete-record";
 import { RESOURCES } from "@/lib/admin/resources";
 import { requireAdmin } from "@/lib/auth";
@@ -73,6 +74,7 @@ export default async function P({ params }: { params: Promise<{ resource: string
           db.from("business_owners").select("profiles(email,full_name)").eq("business_id", id),
           db.from("business_categories").select("category_id").eq("business_id", id),
           db.from("categories").select("id,name,section").order("name"),
+          db.rpc("admin_badges").eq("business_id", id),
         ])
       : null;
   return (
@@ -115,6 +117,7 @@ export default async function P({ params }: { params: Promise<{ resource: string
                 return { email: p.email, name: p.full_name || p.email };
               })}
             />
+            <GiveBadge biz={{ id, name: String(row.name), sub: null }} given={(x[6].data ?? []) as Given[]} />
             <MergePanel biz={id} name={String(row.name)} />
           </>
         ) : (

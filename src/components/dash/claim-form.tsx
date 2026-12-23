@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { useState } from "react";
 import { submitClaim } from "@/app/actions/public";
 import type { Result } from "@/lib/validate";

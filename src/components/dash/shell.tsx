@@ -1,8 +1,9 @@
 "use client";
 import * as I from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { DashWait } from "@/components/site/wait";
 import { Logo } from "@/components/site/logo";
 import { Toaster } from "@/components/ui/sonner";
 export type Item = {
@@ -53,6 +54,9 @@ export function Shell({
   const p = usePathname(),
     [slim, setSlim] = useState(false),
     [open, setOpen] = useState(false),
+    // The page being left. Gray shapes show at once while the next page is on its way.
+    [left, setLeft] = useState<string | null>(null),
+    waiting = left === p,
     box = useRef<HTMLInputElement>(null),
     on = (i: Item) => (i.exact ? p === i.href : p.startsWith(i.href)),
     hide = slim ? "lg:sr-only" : "";
@@ -66,6 +70,18 @@ export function Shell({
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, []);
+  useEffect(() => {
+    if (!left) return;
+    const t = setTimeout(() => setLeft(null), 12000);
+    return () => clearTimeout(t);
+  }, [left]);
+  const leave = (e: React.MouseEvent) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!a || a.target || a.hasAttribute("download") || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+      return;
+    const u = new URL(a.href);
+    if (u.origin === location.origin && /^\/(admin|dashboard)\//.test(u.pathname) && u.pathname !== p) setLeft(p);
+  };
   const link = (i: Item) => (
     <li key={i.href}>
       <Link
@@ -88,7 +104,7 @@ export function Shell({
     </li>
   );
   return (
-    <div className="dash min-h-dvh lg:flex lg:gap-3 lg:p-3">
+    <div className="dash min-h-dvh lg:flex lg:gap-3 lg:p-3" onClick={leave}>
       <aside
         className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col overflow-hidden bg-white transition-transform lg:sticky lg:top-3 lg:h-[calc(100dvh-1.5rem)] lg:w-64 lg:shrink-0 lg:translate-x-0 lg:rounded-[1.75rem] ${slim ? "lg:!w-[4.75rem]" : ""} ${open ? "translate-x-0 shadow-2xl" : "-translate-x-full"}`}
       >
@@ -235,7 +251,10 @@ export function Shell({
             ))}
           </nav>
         )}
-        <main className="px-4 pt-4 pb-10 sm:px-5 lg:px-3">{children}</main>
+        <main className="px-4 pt-4 pb-10 sm:px-5 lg:px-3" aria-busy={waiting}>
+          {waiting && <DashWait />}
+          <div hidden={waiting}>{children}</div>
+        </main>
       </div>
       <Toaster position="bottom-right" />
     </div>

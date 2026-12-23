@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { clearHistory } from "@/app/actions/member";
 import { Act } from "@/components/dash/action";
 import { Head, None } from "@/components/dash/kit";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { moderate, removeReview } from "@/app/actions/admin";
 import { Act } from "@/components/dash/action";
 import { Head, None, Pill } from "@/components/dash/kit";
@@ -20,20 +20,17 @@ export default async function P({ searchParams }: { searchParams: Promise<{ stat
     .limit(100);
   if (s === "reported") q = q.gt("report_count", 0);
   else if (s !== "all" && s !== "replies") q = q.eq("status", s);
-  const { data: rep } = await db
+  const [{ data: rep }, { data }, { data: reports }] = await Promise.all([
+    db
       .from("review_replies")
       .select("id,body,status,created_at,reviews(body,rating,author_name,businesses(name,slug))")
       .eq("status", "pending")
       .order("created_at"),
-    { data } = s === "replies" ? { data: [] } : await q,
-    { data: reports } =
-      s === "reported"
-        ? await db
-            .from("submissions")
-            .select("review_id,message,name")
-            .eq("kind", "review_report")
-            .eq("status", "pending")
-        : { data: [] };
+    s === "replies" ? { data: [] } : q,
+    s === "reported"
+      ? db.from("submissions").select("review_id,message,name").eq("kind", "review_report").eq("status", "pending")
+      : { data: [] },
+  ]);
   return (
     <>
       <Head title="Reviews" sub="Approve genuine reviews, good or bad. Reject only fake, abusive or off-topic ones." />

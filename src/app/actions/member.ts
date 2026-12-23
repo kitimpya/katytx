@@ -1,6 +1,6 @@
 "use server";
 import { SB_URL } from "@/lib/env";
-import { updateTag } from "next/cache";
+import { businessPaths, refreshContent } from "@/lib/refresh";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { cleanHtml } from "@/lib/admin/coerce";
@@ -64,10 +64,12 @@ export async function deleteAccount(confirm: string): Promise<Result> {
     const { data } = await s.storage.from(b).list(me.id, { limit: 1000 });
     if (data?.length && b === "claims") await s.storage.from(b).remove(data.map((f) => `${me.id}/${f.name}`));
   }
+  const { data: wrote } = await s.from("reviews").select("business_id").eq("user_id", me.id);
+  const pages = await businessPaths((wrote ?? []).map((r) => r.business_id));
   const { error } = await s.auth.admin.deleteUser(me.id);
   if (error) return { ok: false, message: "We could not delete the account. Try again." };
   await (await userDb()).auth.signOut();
-  updateTag("content");
+  refreshContent(...pages);
   redirect("/?deleted=1");
 }
 export async function createCollection(name: string): Promise<Result> {
@@ -94,8 +96,10 @@ export async function removeFavorite(id: string): Promise<Result> {
 }
 export async function deleteOwnReview(id: string): Promise<Result> {
   await requireUser();
-  const { error } = await (await userDb()).from("reviews").delete().eq("id", id);
-  updateTag("content");
+  const db = await userDb(),
+    { data: r } = await db.from("reviews").select("business_id").eq("id", id).maybeSingle(),
+    { error } = await db.from("reviews").delete().eq("id", id);
+  refreshContent(...(r ? await businessPaths([r.business_id]) : []));
   return err(error);
 }
 export async function clearHistory(): Promise<Result> {
@@ -187,7 +191,7 @@ export async function saveOwnerBusiness(id: string, v: V): Promise<Result> {
       .select("id");
   if (error || !data?.length) return { ok: false, message: error?.message ?? "You do not manage this listing." };
   void me;
-  updateTag("content");
+  refreshContent(...(await businessPaths([id])));
   return { ok: true };
 }
 export async function requestChange(id: string, v: V): Promise<Result> {
@@ -312,7 +316,7 @@ export async function deleteOwned(kind: "deals" | "events", id: string): Promise
   await requireUser();
   if (!["deals", "events"].includes(kind)) return { ok: false };
   const { error } = await (await userDb()).from(kind).delete().eq("id", id);
-  updateTag("content");
+  refreshContent();
   return err(error);
 }
 export async function addClaimInfo(claim: string, message: string): Promise<Result> {

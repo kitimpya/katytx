@@ -18,10 +18,9 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const {
-    data: { user },
-  } = await db.auth.getUser();
-  if (!user && !req.nextUrl.pathname.startsWith("/api"))
+  // Checks the token's signature here and renews it when it is old. Pages confirm the session with the database.
+  const { data } = await db.auth.getClaims();
+  if (!data && !req.nextUrl.pathname.startsWith("/api"))
     return NextResponse.redirect(go(req, `/login/?next=${encodeURIComponent(req.nextUrl.pathname)}`));
   res.headers.set("Cache-Control", "private, no-store");
   res.headers.set("X-Robots-Tag", "noindex, nofollow");

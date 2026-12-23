@@ -1,4 +1,4 @@
-// Starts the live site: prepares the database when DATABASE_URL is set, then runs the server.
+// Starts the live site: prepares the database when DATABASE_URL is set, runs the server, then builds every page ahead of time.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -49,4 +49,49 @@ for (let i = 0; i < 60; i++) {
     console.log("The site is ready.");
     break;
   }
+}
+// Visitors should never wait for a page to be built. Build all of them now, and renew them each night
+// just after midnight in Katy, so dates such as today's special hours are right.
+const base = `http://127.0.0.1:${port}`,
+  pause = (ms) => new Promise((r) => setTimeout(r, ms)),
+  open = async (path) => {
+    const r = await fetch(base + path, { redirect: "manual", signal: AbortSignal.timeout(60000) });
+    return { text: await r.text(), cache: r.headers.get("x-nextjs-cache") };
+  },
+  addresses = (xml) => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+async function buildPages() {
+  const t = Date.now(),
+    list = ["/", "/search/", "/login/"];
+  for (const map of addresses((await open("/sitemap.xml")).text)) {
+    let r = await open(map);
+    // A stale list renews itself in the background. Read the new one.
+    if (r.cache === "STALE") {
+      await pause(3000);
+      r = await open(map);
+    }
+    list.push(...addresses(r.text));
+  }
+  // Listings with few details are left out of the sitemap, but people still open them from the map.
+  const points = JSON.parse((await open("/api/map/")).text);
+  list.push(...points.map((x) => x.u).filter((u) => typeof u === "string" && u.startsWith("/")));
+  const todo = [...new Set(list)],
+    total = todo.length;
+  let failed = 0;
+  await Promise.all(
+    [1, 2, 3].map(async () => {
+      for (let p; (p = todo.shift());) {
+        const r = await open(p).catch(() => void failed++);
+        // A stale page answers at once and is rebuilt behind the scenes, so leave time for that.
+        await pause(r?.cache === "STALE" ? 700 : 30);
+      }
+    }),
+  );
+  console.log(`${total - failed} pages are ready (${Math.round((Date.now() - t) / 1000)} seconds).`);
+}
+const katyDay = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", dateStyle: "short" }).format(new Date());
+for (let day; ; await pause(5 * 60000)) {
+  if (day === katyDay()) continue;
+  day = katyDay();
+  await buildPages().catch((e) => console.error("Pages could not be built ahead of time:", e.message));
 }

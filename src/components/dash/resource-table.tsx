@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";

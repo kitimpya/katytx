@@ -12,9 +12,9 @@ import {
   Store,
   type LucideIcon,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { Card, Hero, Pill, Stat, Steps } from "@/components/dash/kit";
-import { requireAdmin } from "@/lib/auth";
+import { adminOverview, requireAdmin } from "@/lib/auth";
 import { fmtDate, num } from "@/lib/format";
 import { span } from "@/lib/ranges";
 import { userDb } from "@/lib/supabase/server";
@@ -37,27 +37,26 @@ export default async function P() {
   const me = await requireAdmin(),
     db = await userDb(),
     range = span("30d"),
-    [{ data: o }, { data: dp }, { data: rep }, { data: next }, { data: u }, { data: c }, { data: b }] =
-      await Promise.all([
-        db.rpc("admin_overview"),
-        db.rpc("directory_progress"),
-        db.rpc("analytics_report", { d_from: range.from, d_to: range.to }),
-        db
-          .from("event_occurrences")
-          .select("starts_at,events!inner(id,title,status)")
-          .eq("events.status", "published")
-          .gt("starts_at", new Date().toISOString())
-          .order("starts_at")
-          .limit(1)
-          .maybeSingle(),
-        db.from("profiles").select("id,full_name,email,created_at").order("created_at", { ascending: false }).limit(6),
-        db
-          .from("business_claims")
-          .select("id,contact_name,status,created_at,businesses(name)")
-          .order("created_at", { ascending: false })
-          .limit(6),
-        db.from("businesses").select("id,name,status,created_at").order("created_at", { ascending: false }).limit(6),
-      ]);
+    [o, { data: dp }, { data: rep }, { data: next }, { data: u }, { data: c }, { data: b }] = await Promise.all([
+      adminOverview(),
+      db.rpc("directory_progress"),
+      db.rpc("analytics_report", { d_from: range.from, d_to: range.to }),
+      db
+        .from("event_occurrences")
+        .select("starts_at,events!inner(id,title,status)")
+        .eq("events.status", "published")
+        .gt("starts_at", new Date().toISOString())
+        .order("starts_at")
+        .limit(1)
+        .maybeSingle(),
+      db.from("profiles").select("id,full_name,email,created_at").order("created_at", { ascending: false }).limit(6),
+      db
+        .from("business_claims")
+        .select("id,contact_name,status,created_at,businesses(name)")
+        .order("created_at", { ascending: false })
+        .limit(6),
+      db.from("businesses").select("id,name,status,created_at").order("created_at", { ascending: false }).limit(6),
+    ]);
   const row = (k: string, a: React.ReactNode, x: React.ReactNode) => (
       <li key={k} className="flex items-center justify-between gap-3 py-2.5 text-sm">
         <span className="min-w-0 truncate">{a}</span>
@@ -65,7 +64,7 @@ export default async function P() {
       </li>
     ),
     short = (d: string) => fmtDate(d, { month: "short", day: "numeric" });
-  const n = (o ?? {}) as Record<string, number>,
+  const n = o,
     v = (k: string) => num(n[k] ?? 0),
     d = (dp ?? {}) as Record<string, number>,
     all = d.listings ?? 0,

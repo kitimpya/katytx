@@ -13,6 +13,7 @@ import { PageEntity } from "@/components/site/tracker";
 import { getBusiness, getListings, getNearby, getRedirect, hasSubstance } from "@/lib/data";
 import { addDays, directions, fmtDate, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
+import { held } from "@/lib/badges";
 import { JsonLd, abs, meta } from "@/lib/seo";
 import type { Business } from "@/lib/types";
 export const revalidate = 3600;
@@ -85,6 +86,7 @@ export default async function Page({ params }: P) {
     web = safeUrl(b.website),
     book = safeUrl(b.booking_url),
     today = katyToday(),
+    badges = held(b, today),
     h = l?.business_hours ?? [],
     T = (type: string, lab?: string) => ({ "data-track": type, "data-type": t, "data-id": b.id, "data-label": lab }),
     soc = (
@@ -203,13 +205,24 @@ export default async function Page({ params }: P) {
             h.length > 0 && <OpenBadge hours={slots(h, today, addDays(today, -1))} />
           )}
           <Stars avg={b.rating_avg} count={b.rating_count} />
-          {b.verified && (
-            <span className="inline-flex items-center gap-1 font-semibold text-primary">
-              <BadgeCheck className="size-5" aria-hidden />
-              Verified listing
-            </span>
-          )}
         </div>
+        {badges.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Badges">
+            {badges.map((a) => (
+              <li key={a.k}>
+                <Link
+                  href="/badge/#awards"
+                  prefetch={false}
+                  title={a.rule}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#F1C9C5] bg-[#FDF1EF] py-1 pr-3.5 pl-2.5 text-sm font-semibold text-deep hover:border-primary"
+                >
+                  <Icon name={a.icon} className="size-4.5" />
+                  {a.l}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="mt-5 flex flex-wrap gap-2">
           {b.phone && (
             <a className="btn btn-primary" href={telHref(b.phone)} {...T("phone_click")}>
@@ -510,6 +523,10 @@ export default async function Page({ params }: P) {
               href={`/report-a-problem/?page=${encodeURIComponent(`/business/${b.slug}/`)}`}
             >
               Report incorrect information
+            </Link>
+            .{" "}
+            <Link className="underline" prefetch={false} href={`/badge/?business=${b.slug}`}>
+              Get a badge for your website
             </Link>
           </p>
         </aside>

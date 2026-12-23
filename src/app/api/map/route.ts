@@ -12,7 +12,7 @@ const load = unstable_cache(
 export async function GET() {
   try {
     return Response.json(await load(), {
-      headers: { "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400" },
+      headers: { "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
     });
   } catch {
     return Response.json([], { status: 503 });

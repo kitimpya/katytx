@@ -1,9 +1,11 @@
 "use server";
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { coerce } from "@/lib/admin/coerce";
 import { RESOURCES } from "@/lib/admin/resources";
-import { katyToIso, slugify } from "@/lib/format";
+import { AWARD } from "@/lib/badges";
+import { katyToday, katyToIso, slugify } from "@/lib/format";
+import { businessPaths, refreshContent } from "@/lib/refresh";
 import { secretDb, userDb } from "@/lib/supabase/server";
 import type { Result } from "@/lib/validate";
 type V = Record<string, unknown>;
@@ -18,9 +20,28 @@ const say = (e: { code?: string; message: string }): Result => ({
           ? "One of the values is not allowed. Check dates, numbers and choices."
           : e.message,
 });
-const refresh = () => {
-  updateTag("content");
-};
+/** Public addresses of records, read before and after a change so an old address updates too. */
+async function pathsOf(key: string, ids: string[]): Promise<string[]> {
+  const r = RESOURCES[key];
+  if (r.business) return businessPaths(ids);
+  if (!r.preview || !ids.length) return [];
+  const { data } = await (await userDb()).from(r.table).select("*").in("id", ids.slice(0, 50));
+  const own = (data ?? []).map((x) => r.preview!(x)).filter((p): p is string => Boolean(p));
+  // Their list page too, such as /events/.
+  const list = key === "attractions" ? "/things-to-do/" : /^(\/[a-z-]+\/)[^/]+\/$/.exec(own[0] ?? "")?.[1];
+  return list ? [list, ...own] : own;
+}
+/** Businesses behind a review or a reply. */
+async function reviewPaths(kind: "review" | "reply", id: string) {
+  const db = await userDb();
+  let review = id;
+  if (kind === "reply")
+    review = (await db.from("review_replies").select("review_id").eq("id", id).maybeSingle()).data?.review_id ?? "";
+  const { data } = review
+    ? await db.from("reviews").select("business_id").eq("id", review).maybeSingle()
+    : { data: null };
+  return data ? businessPaths([data.business_id]) : [];
+}
 export async function saveRecord(key: string, id: string, v: V): Promise<Result> {
   await requireAdmin();
   const r = RESOURCES[key];
@@ -48,6 +69,7 @@ export async function saveRecord(key: string, id: string, v: V): Promise<Result>
     }
     out.slug = s;
   }
+  const before = isNew ? [] : await pathsOf(key, [id]);
   const q = isNew ? db.from(r.table).insert(out) : db.from(r.table).update(out).eq("id", id),
     { data, error } = await q.select("id").maybeSingle();
   if (error) return say(error);
@@ -72,7 +94,7 @@ export async function saveRecord(key: string, id: string, v: V): Promise<Result>
           );
     if (n.error) return say(n.error);
   }
-  refresh();
+  refreshContent(...before, ...(await pathsOf(key, [rid])));
   return { ok: true, id: rid };
 }
 export async function bulkAction(key: string, ids: string[], action: string): Promise<Result> {
@@ -81,7 +103,8 @@ export async function bulkAction(key: string, ids: string[], action: string): Pr
   if (!r || !ids.length || ids.length > 500 || !ids.every((i) => /^[0-9a-f-]{36}$/.test(i)))
     return { ok: false, message: "Choose up to 500 records." };
   const db = await userDb(),
-    [verb, val] = action.split(":");
+    [verb, val] = action.split(":"),
+    pages = await pathsOf(key, ids);
   const { error, count } =
     verb === "delete"
       ? await db.from(r.table).delete({ count: "exact" }).in("id", ids)
@@ -102,7 +125,7 @@ export async function bulkAction(key: string, ids: string[], action: string): Pr
               .in("id", ids)
           : { error: { message: "Unknown action." }, count: 0 };
   if (error) return say(error);
-  refresh();
+  refreshContent(...pages);
   return { ok: true, message: `${count ?? ids.length} updated.` };
 }
 export async function moderate(kind: "review" | "reply", id: string, status: string): Promise<Result> {
@@ -116,15 +139,16 @@ export async function moderate(kind: "review" | "reply", id: string, status: str
     .update({ status, ...(kind === "review" && status === "approved" ? { report_count: 0 } : {}) })
     .eq("id", id);
   if (error) return say(error);
-  refresh();
+  refreshContent(...(await reviewPaths(kind, id)));
   revalidatePath("/admin/reviews");
   return { ok: true };
 }
 export async function removeReview(id: string): Promise<Result> {
   await requireAdmin();
+  const pages = await reviewPaths("review", id);
   const { error } = await (await userDb()).from("reviews").delete().eq("id", id);
   if (error) return say(error);
-  refresh();
+  refreshContent(...pages);
   return { ok: true };
 }
 export async function decideClaim(id: string, decision: string, note: string): Promise<Result> {
@@ -133,7 +157,8 @@ export async function decideClaim(id: string, decision: string, note: string): P
     return { ok: false, message: "Write a short note so the owner knows why." };
   const { error } = await (await userDb()).rpc("decide_claim", { claim: id, decision, note: note.trim() || null });
   if (error) return say(error);
-  refresh();
+  const { data: c } = await (await userDb()).from("business_claims").select("business_id").eq("id", id).maybeSingle();
+  refreshContent(...(c ? await businessPaths([c.business_id]) : []));
   return { ok: true };
 }
 export async function evidenceUrl(path: string): Promise<string | null> {
@@ -144,8 +169,9 @@ export async function evidenceUrl(path: string): Promise<string | null> {
 export async function decideSubmission(id: string, approve: boolean, note: string): Promise<Result> {
   await requireAdmin();
   const db = await userDb(),
-    { data: s } = await db.from("submissions").select("kind,payload").eq("id", id).maybeSingle();
+    { data: s } = await db.from("submissions").select("kind,payload,business_id").eq("id", id).maybeSingle();
   if (!s) return { ok: false, message: "Not found." };
+  const pages = s.business_id ? await businessPaths([s.business_id]) : [];
   if (["business_change", "listing_removal"].includes(s.kind)) {
     const { error } = await db.rpc("apply_change_request", { sub: id, approve, note: note || null });
     if (error) return say(error);
@@ -156,7 +182,26 @@ export async function decideSubmission(id: string, approve: boolean, note: strin
       .eq("id", id);
     if (error) return say(error);
   }
-  refresh();
+  refreshContent(...pages);
+  return { ok: true };
+}
+export async function giveBadge(biz: string, badge: string, note: string, until: string): Promise<Result> {
+  await requireAdmin();
+  if (!Object.hasOwn(AWARD, badge)) return { ok: false, message: "Choose a badge." };
+  if (until && !(/^\d{4}-\d{2}-\d{2}$/.test(until) && until >= katyToday()))
+    return { ok: false, message: "Choose an end date from today on." };
+  const { error } = await (
+    await userDb()
+  ).rpc("give_badge", { biz, kind: badge, why: note.slice(0, 300) || null, until: until || null });
+  if (error) return say(error);
+  refreshContent(...(await businessPaths([biz])));
+  return { ok: true };
+}
+export async function takeBadge(award: string, biz: string): Promise<Result> {
+  await requireAdmin();
+  const { error } = await (await userDb()).rpc("take_badge", { award });
+  if (error) return say(error);
+  refreshContent(...(await businessPaths([biz])));
   return { ok: true };
 }
 export async function setRole(user: string, role: string, on: boolean): Promise<Result> {
@@ -187,7 +232,7 @@ export async function setSuspended(user: string, on: boolean): Promise<Result> {
 }
 export async function saveSetting(key: string, value: V): Promise<Result> {
   await requireAdmin();
-  if (!["site", "home", "social", "nav", "footer", "rules", "newsletter"].includes(key))
+  if (!["site", "home", "social", "nav", "footer", "rules", "newsletter", "pricing"].includes(key))
     return { ok: false, message: "Unknown setting." };
   const urls = [...(key === "social" ? Object.values(value) : [])].filter(Boolean) as string[];
   if (urls.some((u) => !/^https?:\/\/\S+\.\S+/.test(u)))
@@ -198,6 +243,8 @@ export async function saveSetting(key: string, value: V): Promise<Result> {
     if (t.some((x) => !x.label?.trim() || !/^(\/(?!\/)|https:\/\/)\S*$/.test(x.href ?? "")))
       return { ok: false, message: "Each tile needs a name and an address that starts with / or https://." };
   }
+  if (key === "pricing" && !Object.values(value).every((n) => typeof n === "number" && n >= 0 && n <= 10000))
+    return { ok: false, message: "Prices must be numbers from 0 to 10,000." };
   const { error } = await (await userDb()).from("website_settings").upsert({ key, value, is_public: true });
   if (error) return say(error);
   if (key === "home" && Array.isArray(value.featured_businesses)) {
@@ -206,14 +253,17 @@ export async function saveSetting(key: string, value: V): Promise<Result> {
     await db.from("businesses").update({ featured: false }).eq("featured", true);
     if (ids.length) await db.from("businesses").update({ featured: true }).in("id", ids);
   }
-  refresh();
+  refreshContent(key === "pricing" && "/pricing/");
+  // The name, menu, footer and social links are on every page.
+  if (["site", "nav", "footer", "social"].includes(key)) revalidatePath("/", "layout");
   return { ok: true };
 }
 export async function mergeBusinesses(keep: string, dup: string): Promise<Result> {
   await requireAdmin();
+  const pages = await businessPaths([keep, dup]);
   const { error } = await (await userDb()).rpc("merge_businesses", { keep, dup });
   if (error) return say(error);
-  refresh();
+  refreshContent(...pages);
   return { ok: true };
 }
 export async function setOwner(biz: string, email: string, on: boolean): Promise<Result> {
@@ -223,7 +273,7 @@ export async function setOwner(biz: string, email: string, on: boolean): Promise
   if (!data) return { ok: false, message: "No account uses that email. Ask the owner to register first." };
   const { error } = await db.rpc("set_owner", { biz, usr: data.id, assign: on });
   if (error) return say(error);
-  refresh();
+  refreshContent(...(await businessPaths([biz])));
   return { ok: true };
 }
 export async function findBusinesses(q: string) {
@@ -265,6 +315,8 @@ export async function rollbackImport(id: string): Promise<Result> {
   await requireAdmin();
   const { data, error } = await (await userDb()).rpc("rollback_import", { imp: id });
   if (error) return say(error);
-  refresh();
+  refreshContent();
+  // An undone import can touch any page.
+  revalidatePath("/", "layout");
   return { ok: true, message: `${data.removed} removed, ${data.restored} put back.` };
 }

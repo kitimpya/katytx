@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Shell } from "@/components/dash/shell";
-import { requireAdmin } from "@/lib/auth";
-import { userDb } from "@/lib/supabase/server";
+import { adminOverview, requireAdmin } from "@/lib/auth";
 export const metadata: Metadata = {
   title: { default: "Admin", template: "%s | Admin" },
   robots: { index: false, follow: false },
@@ -9,12 +8,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 export default async function L({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin(),
-    db = await userDb(),
-    [{ data: o }, { count: unread }] = await Promise.all([
-      db.rpc("admin_overview"),
-      db.from("notifications").select("*", { count: "exact", head: true }).eq("user_id", me.id).is("read_at", null),
-    ]);
-  const n = (o ?? {}) as Record<string, number>,
+    n = await adminOverview(),
     i = (label: string, icon: string, key: string, badge?: number) => ({ href: `/admin/${key}/`, label, icon, badge });
   const parts: [string, number][] = [
       ["/admin/businesses/?status=pending", n.pending_businesses ?? 0],
@@ -29,7 +23,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
       title={me.roles.includes("super_admin") ? "Super administrator" : "Administrator"}
       name={me.name}
       avatar={me.avatar}
-      unread={unread ?? 0}
+      unread={me.unread}
       search={{ action: "/admin/businesses/", placeholder: "Search businesses" }}
       cta={{ href: "/admin/businesses/new/", label: "Add business" }}
       assist={
@@ -74,6 +68,8 @@ export default async function L({ children }: { children: React.ReactNode }) {
         i("Users", "Users", "users"),
         i("Newsletter", "Mail", "newsletter"),
         i("Submissions", "Inbox", "submissions", n.pending_submissions),
+        i("Badges", "Award", "badges"),
+        i("Download Businesses", "Download", "download"),
         i("Import and Export", "FileSpreadsheet", "import"),
         { ...i("Website Settings", "Settings", "settings"), foot: true },
         i("Activity Logs", "History", "logs"),

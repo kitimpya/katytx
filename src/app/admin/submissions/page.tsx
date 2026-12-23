@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { bulkAction, decideSubmission } from "@/app/actions/admin";
 import { Act } from "@/components/dash/action";
 import { Card, Head, None, Pill } from "@/components/dash/kit";

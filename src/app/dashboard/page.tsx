@@ -1,5 +1,5 @@
 import { CalendarDays, Heart, Inbox, Star } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { Bad, Card, Hero, Stat } from "@/components/dash/kit";
 import { requireUser } from "@/lib/auth";
 import { fmtDate, num } from "@/lib/format";
@@ -10,7 +10,7 @@ export default async function P({ searchParams }: { searchParams: Promise<{ erro
     sp = await searchParams,
     db = await userDb(),
     c = (t: string) => db.from(t).select("*", { count: "exact", head: true }).eq("user_id", me.id),
-    [f, r, s, h, n] = await Promise.all([
+    [f, r, s, h, n, { data: ev }] = await Promise.all([
       c("favorites"),
       c("reviews"),
       c("submissions"),
@@ -26,30 +26,27 @@ export default async function P({ searchParams }: { searchParams: Promise<{ erro
         .eq("user_id", me.id)
         .order("created_at", { ascending: false })
         .limit(5),
+      db.from("favorites").select("item_id").eq("user_id", me.id).eq("item_type", "event").limit(100),
     ]),
-    v = await named(
-      (h.data ?? []).map((x) => ({ id: x.item_id, item_id: x.item_id, item_type: x.item_type, at: x.viewed_at })),
-    );
-  const { data: ev } = await db
-      .from("favorites")
-      .select("item_id")
-      .eq("user_id", me.id)
-      .eq("item_type", "event")
-      .limit(100),
-    { data: next } = ev?.length
-      ? await db
-          .from("event_occurrences")
-          .select("starts_at,events!inner(title,slug,status)")
-          .in(
-            "event_id",
-            ev.map((x) => x.item_id),
-          )
-          .eq("events.status", "published")
-          .gt("starts_at", new Date().toISOString())
-          .order("starts_at")
-          .limit(1)
-          .maybeSingle()
-      : { data: null };
+    [v, { data: next }] = await Promise.all([
+      named(
+        (h.data ?? []).map((x) => ({ id: x.item_id, item_id: x.item_id, item_type: x.item_type, at: x.viewed_at })),
+      ),
+      ev?.length
+        ? db
+            .from("event_occurrences")
+            .select("starts_at,events!inner(title,slug,status)")
+            .in(
+              "event_id",
+              ev.map((x) => x.item_id),
+            )
+            .eq("events.status", "published")
+            .gt("starts_at", new Date().toISOString())
+            .order("starts_at")
+            .limit(1)
+            .maybeSingle()
+        : { data: null },
+    ]);
   return (
     <>
       {sp.error === "admin" && (

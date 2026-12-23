@@ -102,23 +102,25 @@ export const getListings = cached(
   },
   { total: 0, rows: [] },
 );
+const BUSINESS =
+  "*,categories!businesses_primary_category_id_fkey(id,name,slug,path,section,icon),business_locations(*,neighborhoods(name,slug),business_hours(*)),business_categories(categories(name,path,slug)),business_images(id,url,alt,credit),business_services(id,name,description,price),reviews(id,author_name,rating,title,body,created_at,review_replies(body,created_at))";
 export const getBusiness = cached(
   "business",
-  async (slug: string) =>
-    ok<T.Business | null>(
-      await db()
-        .from("businesses")
-        .select(
-          "*,categories!businesses_primary_category_id_fkey(id,name,slug,path,section,icon),business_locations(*,neighborhoods(name,slug),business_hours(*)),business_categories(categories(name,path,slug)),business_images(id,url,alt,credit),business_services(id,name,description,price),reviews(id,author_name,rating,title,body,created_at,review_replies(body,created_at))",
-        )
-        .eq("slug", slug)
-        .order("sort", { referencedTable: "business_images" })
-        .order("sort", { referencedTable: "business_services" })
-        .order("created_at", { referencedTable: "reviews", ascending: false })
-        .limit(50, { referencedTable: "reviews" })
-        .maybeSingle(),
-      null,
-    ),
+  async (slug: string) => {
+    const read = (cols: string) =>
+        db()
+          .from("businesses")
+          .select(cols)
+          .eq("slug", slug)
+          .order("sort", { referencedTable: "business_images" })
+          .order("sort", { referencedTable: "business_services" })
+          .order("created_at", { referencedTable: "reviews", ascending: false })
+          .limit(50, { referencedTable: "reviews" })
+          .maybeSingle(),
+      r = await read(BUSINESS + ",business_badges(badge,expires_on)");
+    // PGRST200: the database has no badges table yet.
+    return ok<T.Business | null>(r.error?.code === "PGRST200" ? await read(BUSINESS) : r, null);
+  },
   null,
 );
 export const getNearby = cached(
@@ -231,6 +233,34 @@ export const getRedirect = cached(
       null,
     )?.to_path ?? null,
   null as string | null,
+);
+/** Eight cards for the homepage: the businesses an administrator featured, then the most complete other listings. */
+export const getFeatured = cached(
+  "featured",
+  async () => {
+    const { data } = await db()
+        .from("business_badges")
+        .select("business_id")
+        .eq("badge", "featured")
+        .lt("expires_on", katyToday()),
+      ended = new Set((data ?? []).map((x) => x.business_id)),
+      rows = (await searchLive({ sort: "best", lim: 100 })).rows.map((r) => ({
+        ...r,
+        open_now: null,
+        featured: r.featured && !ended.has(r.id),
+      })),
+      out = rows.filter((r) => r.featured).slice(0, 8),
+      seen = new Set(out.map((r) => r.category_slug));
+    // One per category, so the row shows different kinds of places.
+    for (const r of rows) {
+      if (out.length >= 8) break;
+      if (r.featured || seen.has(r.category_slug) || !r.address) continue;
+      seen.add(r.category_slug);
+      out.push(r);
+    }
+    return out;
+  },
+  [] as T.Listing[],
 );
 /** Listings with too little detail stay out of Google until someone completes them. */
 export const hasSubstance = (b: {

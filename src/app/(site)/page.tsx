@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
-import { ArticleCard, AttractionCard, HoodCard, ListingCard } from "@/components/site/cards";
+import { ArticleCard, AttractionCard, FeaturedCard, HoodCard, ListingCard } from "@/components/site/cards";
 import { Section, TileLink } from "@/components/site/bits";
+import { HeroPhoto } from "@/components/site/hero-photo";
 import { Icon } from "@/components/site/icon";
 import { SearchBox } from "@/components/site/search-box";
 import { AddressTool } from "@/components/tools/address-tool";
@@ -14,6 +14,7 @@ import {
   getAttractions,
   getCounts,
   getEvents,
+  getFeatured,
   getHoods,
   getListings,
   getPage,
@@ -40,7 +41,7 @@ export default async function Home() {
       getHoods(),
       getEvents(),
       getCounts(),
-      getListings({ lim: 6, sort: "best" }),
+      getFeatured(),
       getArticles(),
       newOpenings(),
     ]),
@@ -51,8 +52,7 @@ export default async function Home() {
         ),
       )
     ).flatMap((r) => r.rows);
-  const featured = feat.rows.filter((b) => b.featured),
-    cuisines = counts
+  const cuisines = counts
       .filter((c) => c.section === "restaurants" && c.n > 0)
       .sort((a, b) => b.n - a.n)
       .slice(0, 10),
@@ -75,13 +75,9 @@ export default async function Home() {
         ]}
       />
       <section className="relative isolate bg-navy">
-        <Image
-          src={s.home.hero_image || "/images/lacenterra-clock-tower.jpg"}
+        <HeroPhoto
+          src={s.home.hero_image}
           alt="Clock tower at LaCenterra in Cinco Ranch, Katy, Texas"
-          fill
-          priority
-          sizes="(max-width:768px) 100vw, 65vw"
-          quality={70}
           className="!left-auto -z-10 object-cover object-[30%_12%] opacity-35 md:!w-[62%] md:opacity-100"
         />
         <div className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#17171A_38%,rgba(23,23,26,.55)_58%,rgba(23,23,26,.12)_100%)] md:block" />
@@ -125,6 +121,15 @@ export default async function Home() {
             ))}
           </ul>
         </section>
+        {feat.length > 0 && (
+          <Section title="Featured businesses" href="/directory/" more="Business directory">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {feat.map((b) => (
+                <FeaturedCard key={b.id} b={b} />
+              ))}
+            </div>
+          </Section>
+        )}
         <Section title="Find a Katy ZIP code" href="/zip-codes/" more="ZIP code map">
           <div className="panel p-5 sm:p-6">
             <AddressTool
@@ -185,15 +190,6 @@ export default async function Home() {
             ))}
           </div>
         </Section>
-        {featured.length > 0 && (
-          <Section title="Featured businesses" href="/directory/">
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {featured.map((b) => (
-                <ListingCard key={b.id} b={b} />
-              ))}
-            </div>
-          </Section>
-        )}
         {fresh.total > 0 && (
           <Section title="New and coming soon" href="/new-businesses/">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

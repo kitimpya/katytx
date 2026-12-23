@@ -2,7 +2,7 @@ import { Head, None } from "@/components/dash/kit";
 import { requireAdmin } from "@/lib/auth";
 import { userDb } from "@/lib/supabase/server";
 import { TZ } from "@/lib/env";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 export const metadata = { title: "Activity Logs" };
 export default async function P({ searchParams }: { searchParams: Promise<{ page?: string; entity?: string }> }) {
   await requireAdmin();

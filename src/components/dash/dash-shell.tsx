@@ -39,6 +39,8 @@ export function DashShell({
         i("Events", "CalendarDays", "/dashboard/business/events/"),
         i("Special Offers", "BadgePercent", "/dashboard/business/offers/"),
         i("Customer Inquiries", "MessageSquare", "/dashboard/business/inquiries/", inquiries),
+        i("Website Badges", "Award", "/badge/"),
+        i("Pricing", "CircleDollarSign", "/pricing/"),
         i("Performance Analytics", "ChartColumn", "/dashboard/business/analytics/"),
         { ...i("Account Settings", "Settings", "/dashboard/profile/"), foot: true },
       ]

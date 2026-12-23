@@ -301,6 +301,8 @@ export type Business = {
   business_categories: { categories: { name: string; path: string; slug: string } | null }[];
   business_images: { id: string; url: string; alt: string | null; credit: string | null }[];
   business_services: { id: string; name: string; description: string | null; price: string | null }[];
+  business_badges: import("./badges").Held[];
+  featured: boolean;
   reviews: Review[];
 };
 export type Tile = { label: string; href: string; icon: string };
@@ -321,6 +323,8 @@ export type Settings = {
   footer: { links: { label: string; href: string }[] | null };
   /** Postal address printed under every newsletter. */
   newsletter?: { address: string };
+  /** Plan prices in US dollars on /pricing/. */
+  pricing?: Partial<import("./pricing").Prices>;
   rules: {
     review_approval?: boolean;
     registration_open: boolean;

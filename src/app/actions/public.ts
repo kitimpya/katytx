@@ -1,5 +1,5 @@
 "use server";
-import { updateTag } from "next/cache";
+import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getSettings } from "@/lib/data";
 import { katyToIso, slugify } from "@/lib/format";
 import { getMe } from "@/lib/auth";
@@ -201,7 +201,7 @@ export async function submitReview(business: string, v: V): Promise<Result> {
       .eq("user_id", m.me.id)
       .maybeSingle();
     if (data?.status !== "approved") return { ok: true, message: `Thank you. ${what} will appear after we check it.` };
-    updateTag("content");
+    refreshContent(...(await businessPaths([business])));
     return { ok: true, message: `Thank you. ${what} is live.` };
   };
   return error

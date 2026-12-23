@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { decideClaim } from "@/app/actions/admin";
 import { Act } from "@/components/dash/action";
 import { Evidence } from "@/components/dash/evidence";

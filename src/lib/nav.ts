@@ -111,6 +111,8 @@ export const FOOTER = [
   c("Contact", "/contact/"),
   c("Brand", "/brand/"),
   c("Newsletter", "/newsletter/"),
+  c("Pricing", "/pricing/"),
+  c("Website Badges", "/badge/"),
   c("Add Business", "/add-business/"),
   c("Claim Business", "/claim-business/"),
   c("Submit Event", "/submit-event/"),

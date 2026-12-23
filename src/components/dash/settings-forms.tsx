@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { findBusinesses, saveSetting } from "@/app/actions/admin";
 import { FOOTER, NAV } from "@/lib/nav";
+import { PRICES, type Prices } from "@/lib/pricing";
 import type { Settings } from "@/lib/types";
 import { Act } from "./action";
 import { ImageInput } from "./image-input";
@@ -50,6 +51,7 @@ export function SettingsForms({
     [rules, setRules] = useState(s.rules),
     [nav, setNav] = useState(toText(s.nav.items ?? NAV)),
     [foot, setFoot] = useState(toText(s.footer.links ?? FOOTER)),
+    [price, setPrice] = useState({ ...PRICES, ...s.pricing }),
     [feat, setFeat] = useState(featured),
     [q, setQ] = useState(""),
     [hits, setHits] = useState<{ id: string; name: string; sub: string | null }[]>([]);
@@ -125,7 +127,9 @@ export function SettingsForms({
                 </li>
               ))}
               {!feat.length && (
-                <li className="text-sm text-muted-foreground">None chosen. The section stays hidden.</li>
+                <li className="text-sm text-muted-foreground">
+                  None chosen. The homepage shows complete listings from different categories instead.
+                </li>
               )}
             </ul>
             <div className="flex gap-2">
@@ -188,6 +192,36 @@ export function SettingsForms({
         <div className="mt-4">
           <Act primary run={() => saveSetting("home", { ...home, featured_businesses: feat.map((b) => b.id) })}>
             Save homepage
+          </Act>
+        </div>
+      </Card>
+      <Card title="Prices">
+        <p className="mb-3 text-sm">US dollars, shown on the Pricing page.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(
+            [
+              ["featured_month", "Featured, a month"],
+              ["featured_year", "Featured, a year"],
+              ["spotlight_month", "Spotlight, a month"],
+              ["spotlight_year", "Spotlight, a year"],
+            ] as [keyof Prices, string][]
+          ).map(([k, l]) => (
+            <label key={k} className="text-sm font-semibold text-navy">
+              {l}
+              <input
+                type="number"
+                min={0}
+                step="any"
+                className="field mt-1"
+                value={Number.isNaN(price[k]) ? "" : price[k]}
+                onChange={(e) => setPrice({ ...price, [k]: e.target.valueAsNumber })}
+              />
+            </label>
+          ))}
+        </div>
+        <div className="mt-4">
+          <Act primary run={() => saveSetting("pricing", price)}>
+            Save prices
           </Act>
         </div>
       </Card>

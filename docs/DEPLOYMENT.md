@@ -65,3 +65,13 @@ Only you can add or remove other administrators, in Admin > Users.
 - Turn on daily backups in Supabase (paid plan), or export your listings to CSV each week.
 - After each push to GitHub, press **Redeploy** in HCode.
 - Run one copy of the site. With two or more, a saved change can take up to an hour to show on the others.
+
+## Speed
+
+- After every start, `scripts/start.mjs` builds all public pages ahead of time and prints "N pages are ready". It repeats this each night just after midnight in Katy.
+- Saving in a dashboard changes the affected pages at once. Other pages answer instantly and renew themselves in the background.
+- Keep the app and the Supabase project in regions close to each other. Every dashboard page makes two rounds of database calls.
+
+## Badges
+
+The badge pictures are in `public/badges`, drawn by `python3 scripts/brand/badges.py`. Badges need the database update `20261223000007_session_badges.sql`. The site works without it, but badges cannot be given until it has been run.

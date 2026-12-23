@@ -11,7 +11,7 @@ import {
   Store,
   Tags,
 } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/dash/link";
 import { Card, Head, Hero, None, Stat, Steps } from "@/components/dash/kit";
 import { fmtDate, num } from "@/lib/format";
 import { owned } from "@/lib/owner";
@@ -31,29 +31,22 @@ export default async function P() {
     );
   const s = span("30d"),
     pv = previous(s),
-    reps = await Promise.all(
-      list.slice(0, 12).map(async (b) => ({
-        b,
-        a: (await db.rpc("owner_report", { biz: b.id, d_from: s.from, d_to: s.to })).data as Record<
-          string,
-          number
-        > | null,
-        p: (await db.rpc("owner_report", { biz: b.id, d_from: pv.from, d_to: pv.to })).data as Record<
-          string,
-          number
-        > | null,
-      })),
-    ),
-    sum = (k: string, w: "a" | "p" = "a") => reps.reduce((t, r) => t + Number(r[w]?.[k] ?? 0), 0),
-    act = (w: "a" | "p" = "a") => sum("website", w) + sum("phone", w) + sum("directions", w) + sum("booking", w),
-    daily = [...Array(7).keys()].map((k) =>
-      reps.reduce(
-        (t, r) => t + Number((r.a?.daily as unknown as { views: number }[] | undefined)?.slice(-7)[k]?.views ?? 0),
-        0,
-      ),
-    ),
     ids = list.map((b) => b.id),
-    [{ data: i }, { data: r }] = await Promise.all([
+    first = list[0],
+    [reps, { data: i }, { data: r }, { data: x }] = await Promise.all([
+      Promise.all(
+        list.slice(0, 12).map(async (b) => ({
+          b,
+          a: (await db.rpc("owner_report", { biz: b.id, d_from: s.from, d_to: s.to })).data as Record<
+            string,
+            number
+          > | null,
+          p: (await db.rpc("owner_report", { biz: b.id, d_from: pv.from, d_to: pv.to })).data as Record<
+            string,
+            number
+          > | null,
+        })),
+      ),
       db
         .from("inquiries")
         .select("id,name,message,status,created_at")
@@ -67,16 +60,23 @@ export default async function P() {
         .eq("status", "approved")
         .order("created_at", { ascending: false })
         .limit(5),
-    ]);
-  const first = list[0],
-    { data: x } = await db
-      .from("businesses")
-      .select(
-        "id,name,slug,summary,description,phone,website,logo_url,cover_url,verified,status,rating_avg,rating_count,business_locations(address,zip_code,business_hours(id)),business_images(id),business_services(id)",
-      )
-      .eq("id", first.id)
-      .single(),
-    q = `?business=${first.id}`,
+      db
+        .from("businesses")
+        .select(
+          "id,name,slug,summary,description,phone,website,logo_url,cover_url,verified,status,rating_avg,rating_count,business_locations(address,zip_code,business_hours(id)),business_images(id),business_services(id)",
+        )
+        .eq("id", first.id)
+        .single(),
+    ]),
+    sum = (k: string, w: "a" | "p" = "a") => reps.reduce((t, r) => t + Number(r[w]?.[k] ?? 0), 0),
+    act = (w: "a" | "p" = "a") => sum("website", w) + sum("phone", w) + sum("directions", w) + sum("booking", w),
+    daily = [...Array(7).keys()].map((k) =>
+      reps.reduce(
+        (t, r) => t + Number((r.a?.daily as unknown as { views: number }[] | undefined)?.slice(-7)[k]?.views ?? 0),
+        0,
+      ),
+    );
+  const q = `?business=${first.id}`,
     loc = x?.business_locations?.[0],
     steps = x
       ? [

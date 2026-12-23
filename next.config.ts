@@ -2,8 +2,6 @@ import type { NextConfig } from "next";
 const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 const config: NextConfig = {
   output: "standalone",
-  // Without this, browsers are told to show an old copy for up to a year while they check for a new one.
-  expireTime: 3600,
   trailingSlash: true,
   poweredByHeader: false,
   turbopack: { root: __dirname, rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
@@ -19,7 +17,13 @@ const config: NextConfig = {
   },
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
   async headers() {
-    return [{ source: "/:path*", headers: [
+    // Browsers ask for the newest page each time. The server always has a finished copy and renews it in the background.
+    const page = "/((?!(?:admin|dashboard|api|auth|login|register|forgot-password|reset-password|_next)(?:/|$)|.*\\.).*)";
+    const files = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return [
+      { source: page, headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }] },
+      { source: "/:dir(brand|images|map-icons)/:file*", headers: files },
+      { source: "/:path*", headers: [
       { key: "X-Content-Type-Options", value: "nosniff" }, { key: "X-Frame-Options", value: "SAMEORIGIN" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" }, { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
       { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] }];
