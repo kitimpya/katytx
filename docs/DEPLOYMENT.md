@@ -13,7 +13,7 @@ You need your Supabase project, this GitHub repository and HCode. Nothing has to
 
 ## 2. Create the app in HCode
 
-Choose the repository `kitimpya/katytx`, branch `main`, **Dockerfile** mode, root `/`, context `/` and port **80**. Leave the build and start commands empty.
+Choose the repository `kitimpya/katytx`, branch `main`, **Dockerfile** mode, root `/`, context `/` and port **80**. Leave the build and start commands and the health check path empty. HCode's automatic build also works. Give the app at least 1 GB of memory if your plan allows it.
 
 Add these environment variables:
 

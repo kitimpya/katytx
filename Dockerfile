@@ -20,6 +20,8 @@ COPY --from=build /app/certs ./certs
 COPY --from=build /app/scripts/start.mjs /app/scripts/setup-database.mjs ./scripts/
 # The database setup needs one library that the website itself does not use.
 RUN cd scripts && npm init -y >/dev/null && npm install --no-audit --no-fund pg@8
+# HCode's Next.js preset fills in "next start" as the start command. Make that run the same start script.
+RUN printf '#!/bin/sh\ncd /app && exec node scripts/start.mjs\n' > /usr/local/bin/next && chmod +x /usr/local/bin/next
 EXPOSE 80
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD wget -qO- http://127.0.0.1:${PORT}/robots.txt >/dev/null || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s CMD wget -qO- http://127.0.0.1:${PORT}/robots.txt >/dev/null || exit 1
 CMD ["node", "scripts/start.mjs"]
