@@ -1,7 +1,6 @@
 import { GooglePhoto, MapSlot } from "@/components/site/google-photo";
-import { GOOGLE_PHOTOS } from "@/lib/google-places";
 import type { Metadata } from "next";
-import Image from "next/image";
+import { Pic } from "@/components/site/pic";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { BadgeCheck, CalendarCheck, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-react";
@@ -12,14 +11,15 @@ import { ListingCard } from "@/components/site/cards";
 import { Icon } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
 import { PageEntity } from "@/components/site/tracker";
-import { getBusiness, getListings, getNearby, getRedirect, hasSubstance } from "@/lib/data";
+import { getBusiness, getListings, getNearby, getRedirect, getSlugs, hasSubstance } from "@/lib/data";
 import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
 import { JsonLd, abs, meta } from "@/lib/seo";
 import type { Business } from "@/lib/types";
 export const revalidate = 3600;
-export const generateStaticParams = async () => [] as { slug: string }[];
+/** With a database at hand, the build makes every listing, so the live server has little to do. */
+export const generateStaticParams = async () => (await getSlugs().catch(() => [])).map((slug) => ({ slug }));
 type P = { params: Promise<{ slug: string }> };
 const main = (b: Business) => b.business_locations.find((l) => l.is_primary) ?? b.business_locations[0];
 const full = (l?: Business["business_locations"][number]) =>
@@ -205,7 +205,7 @@ export default async function Page({ params }: P) {
               {(b.logo_url || !b.cover_url) && (
                 <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-secondary text-primary sm:size-20">
                   {b.logo_url ? (
-                    <Image src={b.logo_url} alt="" fill sizes="80px" className="bg-white object-contain p-1" />
+                    <Pic src={b.logo_url} alt="" sizes="80px" className="bg-white object-contain p-1" />
                   ) : (
                     <Icon name={b.categories?.icon ?? "Store"} className="size-8 sm:size-9" />
                   )}
@@ -287,10 +287,9 @@ export default async function Page({ params }: P) {
           {b.cover_url && (
             <figure className="order-first lg:order-none">
               <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-muted">
-                <Image
+                <Pic
                   src={b.cover_url}
                   alt={b.cover_alt || b.name}
-                  fill
                   priority
                   sizes="(max-width:1024px) 100vw, 544px"
                   className="object-cover"
@@ -305,7 +304,7 @@ export default async function Page({ params }: P) {
       </div>
       <div className="wrap grid items-start gap-x-12 gap-y-10 pt-8 lg:grid-cols-[1fr_22rem] lg:pt-10">
         <div className="min-w-0">
-          {!b.cover_url && GOOGLE_PHOTOS && <GooglePhoto id={b.id} name={b.name} />}
+          {!b.cover_url && <GooglePhoto id={b.id} name={b.name} />}
           {b.description && (
             <section className="mb-10">
               <h2 className="text-2xl font-bold">About</h2>
@@ -335,10 +334,9 @@ export default async function Page({ params }: P) {
                 {b.business_images.map((i) => (
                   <li key={i.id}>
                     <a href={i.url} className="relative block aspect-[4/3] overflow-hidden rounded-lg">
-                      <Image
+                      <Pic
                         src={i.url}
                         alt={i.alt || `${b.name} photo`}
-                        fill
                         sizes="(max-width:640px) 50vw, 270px"
                         className="object-cover"
                       />
@@ -449,18 +447,20 @@ export default async function Page({ params }: P) {
                   </a>
                 </li>
               )}
-              <li>
-                <a
-                  href={directions(l, b.name)}
-                  target="_blank"
-                  rel="noopener"
-                  className="flex items-start gap-3 px-5 py-3 hover:bg-muted"
-                  {...T("directions_click")}
-                >
-                  <MapPin className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
-                  {full(l)}
-                </a>
-              </li>
+              {l && (
+                <li>
+                  <a
+                    href={directions(l, b.name)}
+                    target="_blank"
+                    rel="noopener"
+                    className="flex items-start gap-3 px-5 py-3 hover:bg-muted"
+                    {...T("directions_click")}
+                  >
+                    <MapPin className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+                    {full(l)}
+                  </a>
+                </li>
+              )}
               {web && (
                 <li>
                   <a

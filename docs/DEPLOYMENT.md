@@ -26,7 +26,7 @@ Add these environment variables:
 | `DATABASE_URL` | Database address, for the first start only |
 | `SUPER_ADMIN_EMAIL` | Your own email |
 
-They are read when the site starts, so no build arguments are needed.
+They are read when the site starts. The public ones are also used by the build, see Speed below.
 
 ## 3. Deploy
 
@@ -82,9 +82,12 @@ The site stops at 950 photos a month. Google gives 1,000 free and charges for mo
 
 ## Speed
 
-- After every start, `scripts/start.mjs` builds all public pages ahead of time and prints "N pages are ready". It repeats this each night just after midnight in Katy.
+- The build makes every page, so the live server only sends finished files. For this, the public values `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` must also reach the build. The build log says "All pages were made with live data" when they do. If it says "No database during the build", the server makes the pages after each start, slowly, to leave room for visitors.
+- Never pass `SUPABASE_SECRET_KEY` to the build.
+- Links load their page before the click: when you point at them, when a menu opens, and for the main menu while the page is idle. See `src/components/site/preload.tsx`.
+- Photos are stored as WebP in two sizes, 1200 and 400 pixels wide, and go straight from Supabase to the visitor.
 - Saving in a dashboard changes the affected pages at once. Other pages answer instantly and renew themselves in the background.
-- Keep the app and the Supabase project in regions close to each other. Every dashboard page makes two rounds of database calls.
+- Keep the app and the Supabase project in regions close to each other.
 
 ## Badges
 

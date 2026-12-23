@@ -1,4 +1,6 @@
-# HCode: choose Dockerfile, root "/", port 80. All settings are read when the container starts, so no build arguments are needed.
+# HCode: choose Dockerfile, root "/", port 80. All settings are read when the container starts.
+# When the public values below also reach the build, every page is made here instead of on the live server.
+# Never add SUPABASE_SECRET_KEY here: build values can be read from the finished image.
 FROM node:22-alpine AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -6,6 +8,12 @@ COPY package.json package-lock.json ./
 COPY scripts/copy-map-worker.mjs scripts/
 RUN npm ci --no-audit --no-fund
 COPY . .
+ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+ARG NEXT_PUBLIC_GA_ID
+ARG NEXT_PUBLIC_GOOGLE_VERIFICATION
+ARG NEXT_PUBLIC_MAP_STYLE_URL
 RUN npm run build
 
 FROM node:22-alpine

@@ -415,6 +415,7 @@ await step("admin", async () => {
   const pic = "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/building.jpg",
     line = (slug, img) =>
       `Name ${slug},https://explorekatytx.com/business/${slug}/,${img},https://www.example.com/katy`;
+  await p.waitForTimeout(1200);
   await p.setInputFiles("input[type=file]", {
     name: "covers.csv",
     mimeType: "text/csv",
@@ -488,9 +489,10 @@ await step("owner", async () => {
   ok("phone change needs approval", await toast(p, "Sent for approval"));
   await go(p, "/dashboard/business/photos/");
   const png = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNkYPhfz0AEYBxVSF+FAAhKDveksOjmAAAAAElFTkSuQmCC",
+    "iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAIAAAAiOjnJAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAD8klEQVR4nO2UUQnAUACEFmOfr38ZK63ExjERTHDKXdwnWoC3M7jatAX44FwKq7BOYRXB+cu/9lh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7BxgprL0DjBTW3gFGCmvvACOFtXeAkcLaO8BIYe0dYKSw9g4wUlh7B0oKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wEhh7R1gpLD2DjBSWHsHGCmsvQOMFNbeAUYKa+8AI4W1d4CRwto7wMgDMWOPISZgoGAAAAAASUVORK5CYII=",
     "base64",
   );
+  await p.waitForTimeout(1200);
   await p.getByLabel("logo").first().setInputFiles({ name: "l.png", mimeType: "image/png", buffer: png });
   await p.getByRole("button", { name: "Remove logo" }).waitFor();
   await p.click("button:has-text('Save images')");

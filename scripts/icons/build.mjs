@@ -1,6 +1,7 @@
 // Builds the site's icons: npm run icons
 // Lucide and Lucide Lab (ISC license) plus four icons drawn for this site on the same 24 x 24 grid.
-// Writes src/components/site/icon-data.ts (used by pages) and public/map-icons/* (used by the map).
+// Writes public/icons.svg and src/components/site/icon-data.ts (used by pages) and public/map-icons/* (used by the map).
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
@@ -72,10 +73,6 @@ for (const n of names)
     const { key: _, ...r } = a;
     return [t, r];
   });
-writeFileSync(
-  "src/components/site/icon-data.ts",
-  `// Made by scripts/icons/build.mjs. Icons: Lucide and Lucide Lab (ISC license) and four of our own.\nexport type IconNode = [string, Record<string, string>][];\nexport const ICONS: Record<string, IconNode> = ${JSON.stringify(data)};\n`,
-);
 const inner = (n) =>
   data[n]
     .map(
@@ -85,6 +82,13 @@ const inner = (n) =>
           .join(" ")}/>`,
     )
     .join("");
+// Every icon in one file. Pages point to it, so the drawings are not repeated in each page.
+const sheet = `<svg xmlns="http://www.w3.org/2000/svg">${names.map((n) => `<symbol id="${n}" viewBox="0 0 24 24">${inner(n)}</symbol>`).join("")}</svg>\n`;
+writeFileSync("public/icons.svg", sheet);
+writeFileSync(
+  "src/components/site/icon-data.ts",
+  `// Made by scripts/icons/build.mjs. Icons: Lucide and Lucide Lab (ISC license) and four of our own.\nexport const ICON_FILE = "/icons.svg?v=${createHash("sha256").update(sheet).digest("hex").slice(0, 8)}";\nexport const ICON_NAMES: string[] = ${JSON.stringify(names)};\n`,
+);
 rmSync("public/map-icons", { recursive: true, force: true });
 mkdirSync("public/map-icons", { recursive: true });
 // White bold glyphs for the map, in one picture.

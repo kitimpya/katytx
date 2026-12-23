@@ -2,7 +2,7 @@
 import { SB_URL } from "@/lib/env";
 import { blockedHost } from "@/lib/cover-rows";
 import { fetchImage } from "@/lib/fetch-image";
-import { EXT, magic } from "@/lib/image-type";
+import { storeImage } from "@/lib/store-image";
 import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getMe } from "@/lib/auth";
 import { allow } from "@/lib/limit";
@@ -44,16 +44,12 @@ async function store(
   me: { id: string; roles: string[] },
   buf: Uint8Array,
 ): Promise<{ url: string } | { error: string }> {
-  const type = magic(buf);
-  if (!type) return { error: "Use a JPG, PNG, WebP or AVIF image." };
   const db = await userDb(),
-    path = `${me.id}/${crypto.randomUUID()}.${EXT[type]}`,
-    { error } = await db.storage.from("media").upload(path, buf, { contentType: type, cacheControl: "31536000" });
-  if (error) return { error: "The upload did not finish. Try again." };
-  const url = db.storage.from("media").getPublicUrl(path).data.publicUrl;
+    r = await storeImage(db, me.id, buf);
+  if ("error" in r) return r;
   if (me.roles.includes("admin"))
-    await db.from("media").insert({ path, url, mime: type, bytes: buf.length, uploaded_by: me.id });
-  return { url };
+    await db.from("media").insert({ path: r.path, url: r.url, mime: "image/webp", bytes: r.bytes, uploaded_by: me.id });
+  return { url: r.url };
 }
 type Hr = {
   day: number | null;

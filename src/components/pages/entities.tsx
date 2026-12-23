@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Pic } from "@/components/site/pic";
 import Link from "next/link";
 import { ExternalLink, MapPin, Navigation, Phone } from "lucide-react";
 import { FavoriteButton, RecordView, ShareButton } from "@/components/site/actions";
@@ -48,10 +48,9 @@ const Photo = ({
   x.image_url ? (
     <figure className="mb-8">
       <div className="relative aspect-[2/1] overflow-hidden rounded-xl">
-        <Image
+        <Pic
           src={x.image_url}
           alt={x.image_alt || alt}
-          fill
           priority
           sizes="(max-width:1024px) 100vw, 800px"
           className="object-cover"

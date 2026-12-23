@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { KATY, MAP_STYLE } from "@/lib/env";
-import { ICONS } from "./icon-data";
+import { ICON_NAMES } from "./icon-data";
 import { KIND_ICON } from "./icon";
 export type Pt = {
   n: string;
@@ -47,7 +47,7 @@ const GROUP_ICON: Record<string, string> = {
 const COLORS = ["match", ["get", "g"], ...Object.entries(GROUP_COLOR).flat(), "#17171A"] as unknown as string;
 const iconOf = (p: Pt) => {
   const n = p.i ? (KIND_ICON[p.i] ?? p.i) : "";
-  return n in ICONS ? n : (GROUP_ICON[p.g ?? ""] ?? "MapPin");
+  return ICON_NAMES.includes(n) ? n : (GROUP_ICON[p.g ?? ""] ?? "MapPin");
 };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 export default function MapCanvas({

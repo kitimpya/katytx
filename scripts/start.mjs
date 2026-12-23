@@ -1,12 +1,13 @@
 // Starts the live site: prepares the database when DATABASE_URL is set, runs the server, then builds every page ahead of time.
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 const port = process.env.PORT || "3000",
   token = randomUUID(),
   { DATABASE_URL: _, ...env } = process.env;
 let child;
+const built = existsSync(".pages-built") && readFileSync(".pages-built", "utf8") === "yes";
 for (const s of ["SIGTERM", "SIGINT"])
   process.on(s, () => {
     if (child) child.kill(s);
@@ -41,10 +42,12 @@ child = spawn("node", cmd, { stdio: "inherit", env: { ...env, PORT: port, HOSTNA
 child.on("exit", (c) => process.exit(c ?? 1));
 for (let i = 0; i < 60; i++) {
   await new Promise((r) => setTimeout(r, 500));
-  const r = await fetch(`http://127.0.0.1:${port}/api/refresh/`, {
-    method: "POST",
-    headers: { "x-start-token": token },
-  }).catch(() => null);
+  // Pages made during the build are kept. Without a database at build time they are empty and must be made again.
+  const r = await (
+    built
+      ? fetch(`http://127.0.0.1:${port}/robots.txt`)
+      : fetch(`http://127.0.0.1:${port}/api/refresh/`, { method: "POST", headers: { "x-start-token": token } })
+  ).catch(() => null);
   if (r?.ok) {
     console.log("The site is ready.");
     break;
@@ -77,21 +80,42 @@ async function buildPages() {
   const todo = [...new Set(list)],
     total = todo.length;
   let failed = 0;
-  // Main pages first, three at a time. Single listings follow one by one, so visitors keep most of the server.
+  // Main pages first, two at a time. Single listings follow one by one, so visitors keep most of the server.
   const work = async (pages, rest) => {
     for (let p; (p = pages.shift());) {
-      const r = await open(p).catch(() => void failed++);
+      const from = Date.now(),
+        r = await open(p).catch(() => void failed++),
+        took = Date.now() - from;
       // A stale page answers at once and is rebuilt behind the scenes, so leave time for that.
-      await pause(r?.cache === "STALE" ? 700 : rest);
+      // Otherwise rest as long as the page took, so visitors always get at least half of the server.
+      await pause(r?.cache === "STALE" ? 900 : Math.max(rest, r?.cache === "HIT" ? 0 : took));
     }
   };
   const one = todo.filter((p) => p.startsWith("/business/")),
     main = todo.filter((p) => !p.startsWith("/business/"));
-  await Promise.all([1, 2, 3].map(() => work(main, 30)));
+  await Promise.all([1, 2].map(() => work(main, 30)));
   console.log(`Main pages are ready (${Math.round((Date.now() - t) / 1000)} seconds).`);
   await work(one, 60);
   console.log(`${total - failed} pages are ready (${Math.round((Date.now() - t) / 1000)} seconds).`);
 }
+/** Older imported covers become two small files, one by one, so the server never has to resize them for visitors. */
+async function resizeCovers() {
+  let n = 0,
+    skip = 0;
+  for (let i = 0; i < 2000; i++) {
+    const r = await fetch(`${base}/api/resize/?skip=${skip}`, {
+      method: "POST",
+      headers: { "x-start-token": token },
+      signal: AbortSignal.timeout(60000),
+    }).then((x) => x.json());
+    if (!r.more) break;
+    if (r.failed) skip++;
+    else n++;
+    await pause(400);
+  }
+  if (n) console.log(`${n} cover photos were resized.`);
+}
+await resizeCovers().catch((e) => console.error("Covers could not be resized:", e.message));
 const katyDay = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", dateStyle: "short" }).format(new Date());
 for (let day; ; await pause(5 * 60000)) {

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Pic } from "@/components/site/pic";
 import Link from "next/link";
 import { CalendarDays, MapPin } from "lucide-react";
 import { fmtDate, fmtTime } from "@/lib/format";
@@ -14,7 +14,7 @@ export function ListingCard({ b, list }: { b: Listing; list?: boolean }) {
     <article className={`panel relative flex gap-4 p-4 transition-colors hover:border-primary ${list ? "sm:p-5" : ""}`}>
       <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary text-primary">
         {b.cover_url || b.logo_url ? (
-          <Image src={(b.cover_url || b.logo_url)!} alt="" fill sizes="80px" className="object-cover" />
+          <Pic src={(b.cover_url || b.logo_url)!} alt="" sizes="80px" className="object-cover" />
         ) : (
           <Icon name={b.category_icon} className="size-7" />
         )}
@@ -59,10 +59,9 @@ export function FeaturedCard({ b }: { b: Listing }) {
     <article className="panel relative flex flex-col overflow-hidden transition-colors hover:border-primary">
       <div className="relative grid aspect-[16/10] place-items-center bg-[#FBEAE8] text-primary">
         {pic ? (
-          <Image
+          <Pic
             src={pic}
             alt={b.cover_alt ?? ""}
-            fill
             sizes="(max-width:1024px) 50vw, 300px"
             className={b.cover_url ? "object-cover" : "object-contain p-5"}
           />
@@ -99,10 +98,9 @@ export function AttractionCard({ a }: { a: Attraction }) {
     <article className="panel relative flex flex-col overflow-hidden transition-colors hover:border-primary">
       {a.image_url ? (
         <div className="relative aspect-[16/9]">
-          <Image
+          <Pic
             src={a.image_url}
             alt={a.image_alt || a.name}
-            fill
             sizes="(max-width:640px) 100vw, 400px"
             className="object-cover"
           />
@@ -176,10 +174,9 @@ export function HoodCard({ h }: { h: Hood }) {
     <article className="panel relative overflow-hidden transition-colors hover:border-primary">
       {h.image_url && (
         <div className="relative aspect-[16/9]">
-          <Image
+          <Pic
             src={h.image_url}
             alt={h.image_alt || h.name}
-            fill
             sizes="(max-width:640px) 100vw, 400px"
             className="object-cover"
           />
@@ -223,10 +220,9 @@ export function ArticleCard({ a }: { a: Article }) {
     <article className="panel relative overflow-hidden transition-colors hover:border-primary">
       {a.image_url && (
         <div className="relative aspect-[16/9]">
-          <Image
+          <Pic
             src={a.image_url}
             alt={a.image_alt || ""}
-            fill
             sizes="(max-width:640px) 100vw, 400px"
             className="object-cover"
           />

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Pic } from "@/components/site/pic";
 import Link from "next/link";
 import { AttractionCard, ArticleCard, HoodCard, ListingCard } from "@/components/site/cards";
 import { Empty, Section, TileLink } from "@/components/site/bits";
@@ -443,10 +443,9 @@ export async function Template({ p }: { p: Page }) {
       return p.image_url ? (
         <figure>
           <div className="relative aspect-[2/1] overflow-hidden rounded-xl">
-            <Image
+            <Pic
               src={p.image_url}
               alt={p.image_alt || p.h1}
-              fill
               sizes="(max-width:1280px) 100vw, 1200px"
               className="object-cover"
             />

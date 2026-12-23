@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { MapView } from "@/components/site/map-view";
 import type { Pt } from "@/components/site/map-canvas";
 import { track } from "@/lib/track";
@@ -18,6 +18,7 @@ export function ExploreMap({
     [on, setOn] = useState<string[]>(start),
     [layer, setLayer] = useState(""),
     [shape, setShape] = useState<GeoJSON.FeatureCollection>();
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const load = () =>
       fetch("/api/map/")
@@ -27,9 +28,17 @@ export function ExploreMap({
         })
         .then(setAll)
         .catch(() => setErr(true));
-    const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
-    if (w.requestIdleCallback) w.requestIdleCallback(load);
-    else setTimeout(load, 300);
+    // The list of places is large, so it waits until the map is nearly in view.
+    const o = new IntersectionObserver(
+      (e) => {
+        if (!e.some((x) => x.isIntersecting)) return;
+        o.disconnect();
+        load();
+      },
+      { rootMargin: "600px" },
+    );
+    if (box.current) o.observe(box.current);
+    return () => o.disconnect();
   }, []);
   useEffect(() => {
     if (layer)
@@ -40,7 +49,7 @@ export function ExploreMap({
   }, [layer]);
   const pts = useMemo(() => (all ?? []).filter((p) => on.includes(p.g!)), [all, on]);
   return (
-    <div>
+    <div ref={box}>
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Show on map">
         {G.map((g) => (
           <button

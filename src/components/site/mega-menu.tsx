@@ -1,6 +1,8 @@
+"use client";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { INFO, PROMO, type NavChild, type NavItem } from "@/lib/nav";
+import { useSyncExternalStore } from "react";
+import { INFO, NAV, PROMO, type NavChild, type NavItem } from "@/lib/nav";
 import { Icon } from "./icon";
 import { LazyLink } from "./lazy-link";
 const groups = (l: NavChild[]) => {
@@ -83,8 +85,18 @@ function Panel({ n }: { n: NavItem }) {
     </div>
   );
 }
-/** Wide-screen menu. It opens with the mouse, with a tap and with the Tab key. */
-export function MegaMenu({ nav }: { nav: NavItem[] }) {
+const never = () => () => {};
+/**
+ * Wide-screen menu. It opens with the mouse, with a tap and with the Tab key.
+ * The panels are made in the browser, so they are not repeated in the file of every page.
+ */
+export function MegaMenu({ items }: { items: NavItem[] | null }) {
+  const nav = items?.length ? items : NAV,
+    ready = useSyncExternalStore(
+      never,
+      () => true,
+      () => false,
+    );
   return (
     <nav aria-label="Main" data-mega className="relative hidden border-t border-border lg:block">
       <ul className="wrap flex items-stretch justify-between">
@@ -102,7 +114,7 @@ export function MegaMenu({ nav }: { nav: NavItem[] }) {
               {n.label}
               {n.children && <ChevronDown className="size-3.5 opacity-60" aria-hidden />}
             </Link>
-            {n.children && <Panel n={n} />}
+            {ready && n.children && <Panel n={n} />}
           </li>
         ))}
       </ul>

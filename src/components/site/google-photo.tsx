@@ -3,13 +3,19 @@ import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { LivePhoto } from "@/lib/google-places";
 const EVENT = "google-photo";
+/** Set when the server says Google is not connected, so it is asked only once per visit. */
+let off = false;
 /** Shows a photo straight from Google Maps with its credit. Nothing is stored. Takes no room when there is none. */
 export function GooglePhoto({ id, name }: { id: string; name: string }) {
   const [p, setP] = useState<LivePhoto | null>(null);
   useEffect(() => {
+    if (off) return;
     const c = new AbortController();
     fetch(`/api/place-photo/?id=${id}`, { signal: c.signal })
-      .then((r) => (r.status === 200 ? r.json() : null))
+      .then((r) => {
+        if (r.headers.has("x-photos-off")) off = true;
+        return r.status === 200 ? r.json() : null;
+      })
       .then((d: LivePhoto | null) => {
         if (!d) return;
         window.dispatchEvent(new CustomEvent(EVENT, { detail: d.map }));

@@ -2,8 +2,8 @@ import { z } from "zod";
 import { getMe } from "@/lib/auth";
 import { blockedHost } from "@/lib/cover-rows";
 import { fetchImage } from "@/lib/fetch-image";
-import { EXT, magic } from "@/lib/image-type";
 import { businessPaths, refreshContent } from "@/lib/refresh";
+import { storeImage } from "@/lib/store-image";
 import { userDb } from "@/lib/supabase/server";
 export const maxDuration = 60;
 const B = z.object({
@@ -40,14 +40,13 @@ export async function POST(req: Request) {
   } catch (e) {
     return Response.json({ error: (e as Error).message || "The picture could not be downloaded." }, { status: 422 });
   }
-  const type = magic(buf);
-  if (!type) return Response.json({ error: "The link is not a JPG, PNG, WebP or AVIF picture." }, { status: 422 });
-  const path = `${me.id}/${crypto.randomUUID()}.${EXT[type]}`,
-    up = await db.storage.from("media").upload(path, buf, { contentType: type, cacheControl: "31536000" });
-  if (up.error) return Response.json({ error: "The picture could not be stored. Try again." }, { status: 500 });
-  const url = db.storage.from("media").getPublicUrl(path).data.publicUrl,
+  const pic = await storeImage(db, me.id, buf);
+  if ("error" in pic) return Response.json({ error: pic.error }, { status: 422 });
+  const url = pic.url,
     credit = `Photo: ${host}`;
-  await db.from("media").insert({ path, url, mime: type, bytes: buf.length, uploaded_by: me.id, credit });
+  await db
+    .from("media")
+    .insert({ path: pic.path, url, mime: "image/webp", bytes: pic.bytes, uploaded_by: me.id, credit });
   let saved = 0;
   for (const b of todo) {
     const { error } = await db

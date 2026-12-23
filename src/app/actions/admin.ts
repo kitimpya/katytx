@@ -1,4 +1,5 @@
 "use server";
+import { imageFiles } from "@/lib/store-image";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { coerce } from "@/lib/admin/coerce";
@@ -297,7 +298,7 @@ export async function deleteMedia(id: string): Promise<Result> {
   const db = await userDb(),
     { data } = await db.from("media").select("path").eq("id", id).maybeSingle();
   if (!data) return { ok: false, message: "Not found." };
-  await db.storage.from("media").remove([data.path]);
+  await db.storage.from("media").remove(imageFiles(data.path));
   const { error } = await db.from("media").delete().eq("id", id);
   return error ? say(error) : { ok: true };
 }

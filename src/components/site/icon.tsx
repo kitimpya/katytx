@@ -1,7 +1,7 @@
-import { createElement } from "react";
-import { ICONS } from "./icon-data";
-export const ICON_NAMES = Object.keys(ICONS);
-/** Bold icon by name. The list is made by "npm run icons". */
+import { ICON_FILE, ICON_NAMES } from "./icon-data";
+export { ICON_NAMES };
+const known = new Set(ICON_NAMES);
+/** Bold icon by name. The drawings are in /icons.svg, made by "npm run icons". */
 export function Icon({ name, className = "size-5" }: { name?: string | null; className?: string }) {
   return (
     <svg
@@ -14,7 +14,7 @@ export function Icon({ name, className = "size-5" }: { name?: string | null; cla
       className={className}
       aria-hidden
     >
-      {(ICONS[name ?? ""] ?? ICONS.Store).map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+      <use href={`${ICON_FILE}#${name && known.has(name) ? name : "Store"}`} />
     </svg>
   );
 }

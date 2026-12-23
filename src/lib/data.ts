@@ -130,6 +130,26 @@ export const getBusiness = cached(
   },
   null,
 );
+export const getSlugs = cached(
+  "slugs",
+  async () => {
+    const all: string[] = [];
+    for (let i = 0; ; i += 1000) {
+      const r = ok<{ slug: string }[]>(
+        await db()
+          .from("businesses")
+          .select("slug")
+          .eq("status", "published")
+          .order("slug")
+          .range(i, i + 999),
+        [],
+      );
+      all.push(...r.map((x) => x.slug));
+      if (r.length < 1000) return all;
+    }
+  },
+  [] as string[],
+);
 export const getNearby = cached(
   "nearby",
   async (id: string) =>
