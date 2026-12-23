@@ -21,6 +21,7 @@ async function visit(p) {
     h = await r.text();
   n++;
   if (r.status !== 200) return bad.push(`${r.status} ${p} (from ${seen.get(p)})`);
+  if (!r.headers.get("content-type")?.startsWith("text/html")) return;
   const T = h.match(/<title>(.*?)<\/title>/)?.[1],
     noindex = /name="robots" content="noindex/.test(h),
     C = h.match(/rel="canonical" href="(.*?)"/)?.[1],

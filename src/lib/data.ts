@@ -73,6 +73,13 @@ export const getCategory = cached(
   null,
 );
 export const getCounts = cached("counts", async () => ok<T.CatCount[]>(await db().rpc("category_counts"), []), []);
+/** How many businesses are live on the site. */
+export const getTotal = cached(
+  "total",
+  async () =>
+    (await db().from("businesses").select("id", { count: "exact", head: true }).eq("status", "published")).count ?? 0,
+  0,
+);
 export type SearchArgs = Partial<{
   q: string;
   cat: string;

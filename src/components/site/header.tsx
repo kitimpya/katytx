@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { ChevronDown, Menu, Plus, Search, X } from "lucide-react";
-import { NAV, type NavItem } from "@/lib/nav";
+import { INFO, NAV, type NavItem } from "@/lib/nav";
 import { AccountLink } from "./account-link";
 import { LangSwitch } from "./language";
+import { Icon } from "./icon";
+import { LazyLink } from "./lazy-link";
 import { Logo } from "./logo";
+import { MegaMenu } from "./mega-menu";
 import { SearchBox } from "./search-box";
 import { NavCloser } from "./nav-closer";
 export function Header({ items, name, logo }: { items: NavItem[] | null; name: string; logo: string }) {
@@ -42,26 +45,53 @@ export function Header({ items, name, logo }: { items: NavItem[] | null; name: s
               aria-label="Mobile"
               className="absolute inset-x-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-border bg-white px-4 pb-8 shadow-xl"
             >
-              <Link href="/" className="block border-b border-border py-3.5 font-semibold text-navy">
+              <Link href="/" className="flex items-center gap-3 border-b border-border py-3.5 font-semibold text-navy">
+                <Icon name="House" className="size-5 text-primary" />
                 Home
               </Link>
-              {nav.map((n) => (
-                <details key={n.href} className="group/i border-b border-border">
-                  <summary className="flex list-none items-center justify-between py-3.5 font-semibold text-navy [&::-webkit-details-marker]:hidden">
+              {nav.map((n) =>
+                n.children ? (
+                  <details key={n.href} className="group/i border-b border-border" name="menu">
+                    <summary className="flex list-none items-center gap-3 py-3.5 font-semibold text-navy [&::-webkit-details-marker]:hidden">
+                      <Icon name={INFO[n.href]?.icon ?? "MapPin"} className="size-5 text-primary" />
+                      {n.label}
+                      <ChevronDown
+                        className="ml-auto size-5 transition-transform group-open/i:rotate-180"
+                        aria-hidden
+                      />
+                    </summary>
+                    <ul className="grid gap-x-3 pb-3 sm:grid-cols-2">
+                      {[
+                        ...(n.children.some((c) => c.href === n.href) || n.href === "/sitemap/"
+                          ? []
+                          : [{ label: `View all: ${n.label}`, href: n.href }]),
+                        ...n.children,
+                      ].map((c) => (
+                        <li key={c.href + c.label}>
+                          <LazyLink
+                            href={c.href}
+                            className="flex min-h-11 items-center gap-3 rounded-lg px-1 text-[0.95rem]"
+                          >
+                            <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[#FDECEA] text-primary">
+                              <Icon name={INFO[c.href]?.icon ?? "MapPin"} className="size-4" />
+                            </span>
+                            {c.label}
+                          </LazyLink>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                ) : (
+                  <Link
+                    key={n.href}
+                    href={n.href}
+                    className="flex items-center gap-3 border-b border-border py-3.5 font-semibold text-navy"
+                  >
+                    <Icon name={INFO[n.href]?.icon ?? "MapPin"} className="size-5 text-primary" />
                     {n.label}
-                    <ChevronDown className="size-5 transition-transform group-open/i:rotate-180" aria-hidden />
-                  </summary>
-                  <ul className="grid grid-cols-2 gap-x-4 pb-3">
-                    {(n.children ?? [n]).map((c) => (
-                      <li key={c.href + c.label}>
-                        <Link href={c.href} className="block py-2.5 text-[0.95rem]">
-                          {c.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              ))}
+                  </Link>
+                ),
+              )}
               <Link href="/add-business/" className="btn btn-primary mt-5 w-full">
                 Add Your Business
               </Link>
@@ -69,39 +99,7 @@ export function Header({ items, name, logo }: { items: NavItem[] | null; name: s
           </details>
         </div>
       </div>
-      <nav aria-label="Main" className="hidden border-t border-border lg:block">
-        <ul className="wrap flex items-center justify-between">
-          <li>
-            <Link href="/" className="block py-3 text-sm font-semibold text-navy hover:text-primary">
-              Home
-            </Link>
-          </li>
-          {nav.map((n, i) => (
-            <li key={n.href} className="group/m relative">
-              <Link
-                href={n.href}
-                className="flex items-center gap-1 py-3 text-sm font-semibold text-navy hover:text-primary"
-              >
-                {n.label}
-                {n.children && <ChevronDown className="size-3.5 opacity-60" aria-hidden />}
-              </Link>
-              {n.children && (
-                <ul
-                  className={`invisible absolute top-full z-50 w-56 rounded-b-xl border border-border bg-white p-2 opacity-0 shadow-lg transition-opacity group-focus-within/m:visible group-focus-within/m:opacity-100 group-hover/m:visible group-hover/m:opacity-100 ${i > 4 ? "right-0" : "left-0"}`}
-                >
-                  {n.children.map((c) => (
-                    <li key={c.href + c.label}>
-                      <Link href={c.href} className="block rounded-lg px-3 py-2 text-sm hover:bg-muted">
-                        {c.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <MegaMenu nav={nav} />
       <NavCloser />
     </header>
   );

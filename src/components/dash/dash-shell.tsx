@@ -40,7 +40,7 @@ export function DashShell({
         i("Special Offers", "BadgePercent", "/dashboard/business/offers/"),
         i("Customer Inquiries", "MessageSquare", "/dashboard/business/inquiries/", inquiries),
         i("Website Badges", "Award", "/badge/"),
-        i("Pricing", "CircleDollarSign", "/pricing/"),
+        i("Advertise With Us", "Megaphone", "/advertise-with-us/"),
         i("Performance Analytics", "ChartColumn", "/dashboard/business/analytics/"),
         { ...i("Account Settings", "Settings", "/dashboard/profile/"), foot: true },
       ]

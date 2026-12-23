@@ -253,7 +253,7 @@ export async function saveSetting(key: string, value: V): Promise<Result> {
     await db.from("businesses").update({ featured: false }).eq("featured", true);
     if (ids.length) await db.from("businesses").update({ featured: true }).in("id", ids);
   }
-  refreshContent(key === "pricing" && "/pricing/");
+  refreshContent(key === "pricing" && "/advertise-with-us/");
   // The name, menu, footer and social links are on every page.
   if (["site", "nav", "footer", "social"].includes(key)) revalidatePath("/", "layout");
   return { ok: true };

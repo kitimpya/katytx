@@ -3,6 +3,7 @@ import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getSettings } from "@/lib/data";
 import { katyToIso, slugify } from "@/lib/format";
 import { getMe } from "@/lib/auth";
+import { ROLES } from "@/lib/listing-types";
 import { allow } from "@/lib/limit";
 import { secretDb, userDb } from "@/lib/supabase/server";
 import {
@@ -129,18 +130,69 @@ export async function submitBusiness(v: V): Promise<Result> {
       email: d.email,
       website: d.website,
       opening_status: d.opening_status,
+      description: d.description,
+      facebook: d.facebook,
+      instagram: d.instagram,
       submitted_by: m.me.id,
     });
   if (error) return FAIL;
   const g = await locate(`${d.address}, ${d.city}, TX ${d.zip_code}`);
-  const a = await db
-      .from("business_locations")
-      .insert({ business_id: id, address: d.address, city: d.city, zip_code: d.zip_code, is_primary: true, ...g }),
+  const place = crypto.randomUUID(),
+    a = await db.from("business_locations").insert({
+      id: place,
+      business_id: id,
+      address: d.address,
+      city: d.city,
+      zip_code: d.zip_code,
+      is_primary: true,
+      ...g,
+    }),
     b = await db.from("business_categories").insert({ business_id: id, category_id: d.category });
   if (a.error || b.error) {
     await secretDb()?.from("businesses").delete().eq("id", id);
     return FAIL;
   }
+  const more = [...new Set(d.more ?? [])].filter((c) => c !== d.category),
+    extra = await Promise.all([
+      more.length
+        ? db.from("business_categories").insert(more.map((c) => ({ business_id: id, category_id: c })))
+        : { error: null },
+      d.services?.length
+        ? db
+            .from("business_services")
+            .insert([...new Set(d.services)].map((name, sort) => ({ business_id: id, name, sort })))
+        : { error: null },
+      d.hours?.length
+        ? db.from("business_hours").insert(
+            d.hours.map((h) => ({
+              location_id: place,
+              day: h.day,
+              is_closed: h.is_closed,
+              opens: h.is_closed ? null : h.opens,
+              closes: h.is_closed ? null : h.closes,
+            })),
+          )
+        : { error: null },
+      // Someone who runs the business also asks to manage it. An administrator decides.
+      d.person && d.role && d.role !== ROLES[3]
+        ? db.from("business_claims").insert({
+            business_id: id,
+            user_id: m.me.id,
+            contact_name: d.person,
+            job_title: d.role,
+            phone: d.phone,
+            email: m.me.email,
+            message: "Sent together with the new listing.",
+          })
+        : { error: null },
+    ]);
+  if (extra.some((x) => x.error))
+    return {
+      ok: true,
+      id,
+      message:
+        "We have the main details, but some extras such as hours or services were not saved. Add them after approval.",
+    };
   return { ok: true, id };
 }
 export async function submitEvent(v: V, business?: string): Promise<Result> {

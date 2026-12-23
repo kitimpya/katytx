@@ -9,6 +9,12 @@ export function NavCloser() {
     if (at.current === p) return;
     at.current = p;
     document.querySelectorAll("details[data-nav]").forEach((d) => d.removeAttribute("open"));
+    // The mouse is still over the menu that was clicked. Keep it shut until the mouse leaves.
+    const bar = document.querySelector<HTMLElement>("nav[data-mega]");
+    if (bar?.matches(":hover")) {
+      bar.dataset.shut = "";
+      bar.addEventListener("mouseleave", () => delete bar.dataset.shut, { once: true });
+    }
     (document.activeElement as HTMLElement | null)?.blur?.();
   }, [p]);
   return null;

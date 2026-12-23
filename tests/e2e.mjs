@@ -189,17 +189,49 @@ await step("visitor", async () => {
   await p.click("button:has-text('Create')");
   ok("collection created", await toast(p, "Collection created"));
   await go(p, "/add-business/");
-  await p.waitForTimeout(1600);
+  await p.getByRole("link", { name: /List my restaurant/ }).click();
+  await p.waitForURL(/add-business\/restaurant/);
+  await p.click("button:has-text('Preview listing')");
+  ok("listing form asks for missing details", await toast(p, "Enter the business name."));
   await p.getByLabel("Business name").fill("Visitor Bakery E2E");
   await p.getByLabel("Main category").selectOption({ label: "Bakeries & Donuts" });
+  await p.click("button:text-is('Coffee Shops')");
+  await p.getByLabel(/How are you connected/).selectOption("Owner");
+  await p.getByLabel("Your name").fill("Vera Baker");
   await p.getByLabel("Street address").fill("5414 Franz Road");
   await p.getByLabel("ZIP code").fill("77493");
+  await p.click("button:text-is('Takeout')");
+  await p.getByLabel("Add opening hours now").check();
+  await p.getByLabel("Mon opening time").fill("06:30");
+  await p.waitForTimeout(700);
+  await p.reload();
+  await p.waitForTimeout(800);
+  ok("listing draft comes back", (await p.getByLabel("Business name").inputValue()) === "Visitor Bakery E2E");
+  await p.click("button:has-text('Preview listing')");
+  ok("listing preview", (await toast(p, "6:30 AM")) && (await toast(p, "Coffee Shops")));
+  await p.getByLabel(/These details are correct/).check();
   await p.click("button:has-text('Submit for review')");
   ok("business submitted", await toast(p, "waiting for review"));
+  const { data: made } = await root
+    .from("businesses")
+    .select(
+      "status,business_services(name),business_categories(category_id),business_claims(status),business_locations(business_hours(day,opens))",
+    )
+    .eq("slug", "visitor-bakery-e2e")
+    .single();
+  ok(
+    "listing saved with hours, services, categories and a claim to approve",
+    made.status === "pending" &&
+      made.business_services.length === 1 &&
+      made.business_categories.length === 2 &&
+      made.business_claims[0]?.status === "pending" &&
+      made.business_locations[0].business_hours.find((h) => h.day === 1)?.opens === "06:30:00",
+    JSON.stringify(made),
+  );
   await go(p, "/submit-event/");
   await p.waitForTimeout(1600);
   await p.getByLabel("Event name").fill("E2E Fair");
-  await p.getByLabel("Category").selectOption("family");
+  await p.getByLabel("Category", { exact: true }).selectOption("family");
   await p.getByLabel(/^Starts/).fill("2027-05-01T10:00");
   await p.getByLabel(/^Ends/).fill("2027-05-01T14:00");
   await p.getByLabel("Place").fill("Katy City Park");
@@ -482,7 +514,8 @@ await step("tracking", async () => {
   await p.waitForTimeout(1600);
   await p.getByLabel("Your name").fill("A Guest");
   await p.getByLabel("Email", { exact: true }).fill("g@example.test");
-  await p.getByLabel("Message").fill("A question from a guest.");
+  await p.getByLabel(/^Topic/).selectOption("Advertising");
+  await p.getByRole("textbox", { name: "Message" }).fill("A question from a guest.");
   await p.click("button:text-is('Send message')");
   ok("contact form", await toast(p, "We have your message"));
   await c.close();

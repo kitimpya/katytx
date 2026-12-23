@@ -23,7 +23,7 @@ const src: Record<string, () => Promise<U[]>> = {
       ...p.filter((_, i) => !e[i]).map((x) => ({ p: x.path, m: x.updated_at })),
       { p: "/brand/" },
       { p: "/newsletter/" },
-      { p: "/pricing/" },
+      { p: "/advertise-with-us/" },
       { p: "/badge/" },
     ];
   },

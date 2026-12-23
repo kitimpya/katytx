@@ -12,17 +12,13 @@ export async function GET(req: Request) {
   if (slug) {
     if (!/^[a-z0-9-]{1,200}$/.test(slug)) return Response.json(null, { status: 404 });
     const read = (more = "") =>
-        publicDb()
-          .from("businesses")
-          .select(`name,slug,verified,featured${more}`)
-          .eq("slug", slug)
-          .maybeSingle<{
-            name: string;
-            slug: string;
-            verified: boolean;
-            featured: boolean;
-            business_badges?: Held[];
-          }>(),
+        publicDb().from("businesses").select(`name,slug,verified,featured${more}`).eq("slug", slug).maybeSingle<{
+          name: string;
+          slug: string;
+          verified: boolean;
+          featured: boolean;
+          business_badges?: Held[];
+        }>(),
       full = await read(",business_badges(badge,expires_on)"),
       { data, error } = full.error?.code === "PGRST200" ? await read() : full;
     if (error) return Response.json(null, { status: 503 });

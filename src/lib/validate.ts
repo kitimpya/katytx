@@ -81,6 +81,24 @@ export const businessSchema = z.object({
   email: emailOpt,
   website: urlSchema,
   opening_status: z.enum(["open", "newly_opened", "coming_soon"]),
+  description: opt(3000),
+  facebook: urlSchema,
+  instagram: urlSchema,
+  more: z.array(z.uuid()).max(4).optional(),
+  services: z.array(t(80).min(1)).max(24).optional(),
+  hours: z
+    .array(
+      z.object({
+        day: z.number().int().min(0).max(6),
+        opens: z.string().regex(/^\d\d:\d\d$/),
+        closes: z.string().regex(/^\d\d:\d\d$/),
+        is_closed: z.boolean(),
+      }),
+    )
+    .max(7)
+    .optional(),
+  role: opt(60),
+  person: opt(120),
 });
 export const eventSchema = z
   .object({

@@ -196,7 +196,7 @@ export function SettingsForms({
         </div>
       </Card>
       <Card title="Prices">
-        <p className="mb-3 text-sm">US dollars, shown on the Pricing page.</p>
+        <p className="mb-3 text-sm">US dollars, shown on the Advertise With Us page.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           {(
             [

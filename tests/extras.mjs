@@ -49,10 +49,11 @@ ok("brand is in the footer", await p.locator("footer a[href='/brand/']").isVisib
 await p.goto(B + "/");
 await p.locator("header").getByRole("button", { name: "Ver en español" }).click();
 await p.getByRole("heading", { name: "Explora Katy, Texas" }).waitFor({ timeout: 8000 });
-ok("header switches to Spanish", (await p.innerText("header nav[aria-label=Principal]")).includes("Restaurantes"));
+ok("header switches to Spanish", (await p.innerText("header nav[aria-label=Principal]")).includes("Qué hacer"));
 ok("page language is Spanish", (await p.getAttribute("html", "lang")) === "es-US");
 ok("footer is in Spanish", (await p.innerText("footer")).includes("Política de privacidad"));
-await p.locator("header nav[aria-label=Principal] a[href='/map/']").first().click();
+await p.locator("header nav[aria-label=Principal]").getByRole("link", { name: "Más", exact: true }).hover();
+await p.locator("header nav[aria-label=Principal] a[href='/map/']:visible").first().click();
 await p.waitForURL(/\/map\/$/);
 await p.waitForTimeout(1500);
 ok("Spanish stays on the next page", (await p.innerText("h1")) === "Mapa de Katy, Texas", await p.innerText("h1"));
@@ -69,7 +70,7 @@ ok("a ?lang=es link opens in Spanish", (await link.innerText("h1")) === "Explora
 // Phone menu bar
 const m = await open({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
 await m.goto(B + "/");
-const bar = m.getByRole("navigation", { name: "Quick links" }),
+const bar = m.getByRole("navigation", { name: "Bottom bar" }),
   shown = async () => (await bar.boundingBox()).y < 795;
 ok("bar shows at the top", await shown());
 const by = async (y) => {

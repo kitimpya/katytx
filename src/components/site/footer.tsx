@@ -1,8 +1,10 @@
-import Link from "next/link";
-import { FOOTER, NAV } from "@/lib/nav";
+import { getCounts, getTotal } from "@/lib/data";
+import { FOOTER, FOOT_COLUMNS } from "@/lib/nav";
 import { host, safeUrl } from "@/lib/format";
 import type { Settings } from "@/lib/types";
+import { Icon } from "./icon";
 import { LangSwitch } from "./language";
+import { LazyLink } from "./lazy-link";
 import { Logo } from "./logo";
 import { NewsletterForm } from "./newsletter";
 const ICON: Record<string, string> = {
@@ -23,8 +25,10 @@ const NAMES: Record<string, string> = {
   linkedin: "LinkedIn",
   whatsapp: "WhatsApp",
 };
-export function Footer({ s }: { s: Settings }) {
+export async function Footer({ s }: { s: Settings }) {
+  const [counts, total] = await Promise.all([getCounts(), getTotal()]);
   const links = s.footer.links?.length ? s.footer.links : FOOTER,
+    cats = counts.filter((c) => c.n && !c.slug.startsWith("other-")).sort((a, b) => b.n - a.n),
     social = Object.entries(s.social).filter(([, u]) => safeUrl(u));
   return (
     <footer className="mt-20 bg-navy text-[#E6E2DB]">
@@ -45,12 +49,21 @@ export function Footer({ s }: { s: Settings }) {
           className="block h-[8.5rem] w-full object-cover object-[28%_100%] sm:h-44 lg:h-52 2xl:h-auto"
         />
       </div>
-      <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-        <div>
+      <div className="wrap grid gap-x-8 gap-y-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1fr_1fr_1fr]">
+        <div className="sm:col-span-2 lg:col-span-1">
           <Logo name={s.site.name} url={s.site.logo_url} light />
           <p className="mt-4 max-w-xs text-sm leading-6">
             An independent guide and business directory for Greater Katy, Texas. Not affiliated with the City of Katy.
           </p>
+          {s.site.contact_email && (
+            <a
+              href={`mailto:${s.site.contact_email}`}
+              className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white hover:underline"
+            >
+              <Icon name="Mail" className="size-5 text-[#FF8A85]" />
+              {s.site.contact_email}
+            </a>
+          )}
           {social.length > 0 && (
             <ul className="mt-5 flex flex-wrap gap-3 text-sm">
               {social.map(([k, u]) => (
@@ -77,45 +90,91 @@ export function Footer({ s }: { s: Settings }) {
               ))}
             </ul>
           )}
-          <div className="mt-6">
+          <div className="mt-5">
             <LangSwitch footer />
           </div>
         </div>
-        {[
-          ["Explore", NAV.slice(0, 5)],
-          [
-            "Local life",
-            [
-              ...NAV.slice(5),
-              { label: "Jobs", href: "/jobs/" },
-              { label: "Weather", href: "/weather/" },
-              { label: "Prayer times", href: "/prayer-times/" },
-            ],
-          ],
-          ["About this site", links],
-        ].map(([t, l]) => (
-          <nav key={t as string} aria-label={t as string}>
-            <h2 className="text-sm font-bold text-white">{t as string}</h2>
+        {FOOT_COLUMNS.map((k) => (
+          <nav key={k.title} aria-label={k.title}>
+            <h2 className="font-bold text-white">{k.title}</h2>
             <ul className="mt-3 text-sm">
-              {(l as { label: string; href: string }[]).map((x) => (
+              {k.links.map((x) => (
                 <li key={x.href}>
-                  <Link href={x.href} className="inline-block py-1.5 hover:text-white hover:underline">
+                  <LazyLink href={x.href} className="inline-block py-1.5 hover:text-white hover:underline">
                     {x.label}
-                  </Link>
+                  </LazyLink>
                 </li>
               ))}
             </ul>
           </nav>
         ))}
       </div>
+      {cats.length > 0 && (
+        <nav className="border-t border-[#3A3A40]" aria-label="Businesses by category">
+          <div className="wrap py-10">
+            <h2 className="text-lg font-bold text-white">Browse Katy businesses by category</h2>
+            <div className="mt-6 grid gap-x-8 gap-y-8 lg:grid-cols-[1fr_1fr_2fr]">
+              {(
+                [
+                  ["Restaurants", "restaurants", "/restaurants/", "sm:columns-3 lg:columns-1"],
+                  ["Shopping", "shopping", "/shopping/", "sm:columns-3 lg:columns-1"],
+                  ["Local services", "directory", "/directory/", "sm:columns-3 lg:columns-2"],
+                ] as const
+              ).map(([t, key, href, col]) => {
+                const all = cats.filter((c) => c.section === key),
+                  max = key === "directory" ? 23 : 11;
+                return (
+                  <div key={key}>
+                    <h3 className="text-sm font-bold text-white">{t}</h3>
+                    <ul className={`mt-2 columns-2 gap-x-6 text-[0.8125rem] ${col}`}>
+                      {all.slice(0, max).map((c) => (
+                        <li key={c.id} className="break-inside-avoid">
+                          <LazyLink href={c.path} className="inline-block py-1 hover:text-white hover:underline">
+                            {c.name.replace(" in Katy, Texas", "")}
+                          </LazyLink>
+                        </li>
+                      ))}
+                      <li>
+                        <LazyLink href={href} className="inline-block py-1 font-semibold text-white hover:underline">
+                          View all
+                        </LazyLink>
+                      </li>
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </nav>
+      )}
       <div className="border-t border-[#3A3A40]">
-        <p className="wrap pt-5 pb-24 text-xs leading-5 lg:pb-5">
-          © {new Date().getFullYear()} {s.site.name}. Map and basic listing data ©{" "}
-          <a className="underline" href="https://www.openstreetmap.org/copyright">
-            OpenStreetMap contributors
-          </a>{" "}
-          (ODbL). Boundaries and population: U.S. Census Bureau.
-        </p>
+        <div className="wrap pt-6 pb-24 text-xs leading-5 lg:pb-8">
+          <nav aria-label="Site information">
+            <ul className="flex flex-wrap gap-x-5">
+              {links.map((x) => (
+                <li key={x.href}>
+                  <LazyLink href={x.href} className="inline-block py-2 hover:text-white hover:underline">
+                    {x.label}
+                  </LazyLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+            <p>
+              © {new Date().getFullYear()} {s.site.name}. Map and basic listing data ©{" "}
+              <a className="underline" href="https://www.openstreetmap.org/copyright">
+                OpenStreetMap contributors
+              </a>{" "}
+              (ODbL). Boundaries and population: U.S. Census Bureau.
+            </p>
+            {total > 0 && (
+              <p className="font-semibold text-white">
+                <span>{total.toLocaleString("en-US")} businesses listed</span>
+              </p>
+            )}
+          </div>
+        </div>
       </div>
     </footer>
   );

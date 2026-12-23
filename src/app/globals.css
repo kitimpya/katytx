@@ -167,6 +167,28 @@
   .chip[aria-current="page"] {
     @apply border-navy bg-navy text-white;
   }
+  .mega-panel {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0.12s ease,
+      visibility 0s linear 0.12s;
+  }
+  .mega-item:is(:hover, :focus-within) > .mega-panel {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0.08s;
+  }
+  .mega-item:is(:hover, :focus-within) > .mega-top {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  /* Only one panel at a time: the one under the mouse wins over the one with the keyboard. */
+  [data-mega]:has(.mega-item:hover) .mega-item:focus-within:not(:hover) > .mega-panel,
+  [data-shut] .mega-panel {
+    visibility: hidden !important;
+    opacity: 0 !important;
+  }
   .prose-ekt {
     @apply max-w-[68ch] text-[1.0625rem] leading-7;
   }

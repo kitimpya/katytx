@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { submitBusiness, submitEvent, submitMessage } from "@/app/actions/public";
+import { submitEvent, submitMessage } from "@/app/actions/public";
 import { CATS } from "@/components/tools/events-calendar";
 import { useSignedIn } from "@/lib/session-hint";
 import { track } from "@/lib/track";
@@ -29,32 +29,16 @@ const EVENT: FieldDef[] = [
   { name: "summary", label: "Description", type: "textarea", required: true },
 ];
 export const eventFields = EVENT;
-export function PublicForm({ kind, cats }: { kind: string; cats: { value: string; label: string; group: string }[] }) {
+export function PublicForm({ kind }: { kind: string }) {
   const [start] = useState(() => Date.now()),
     signed = useSignedIn(),
     path = usePathname(),
     log =
-      (f: (v: Record<string, unknown>) => ReturnType<typeof submitBusiness>) => async (v: Record<string, unknown>) => {
+      (f: (v: Record<string, unknown>) => ReturnType<typeof submitMessage>) => async (v: Record<string, unknown>) => {
         const r = await f(v);
         if (r.ok) track("contact_submit", { label: kind });
         return r;
       };
-  if (kind === "contact")
-    return (
-      <div className="max-w-2xl">
-        <Form
-          start={start}
-          submit="Send message"
-          action={log((v) => submitMessage("contact", v))}
-          done={<p className="font-semibold text-navy">Thank you. We have your message and will reply by email.</p>}
-          fields={[
-            { name: "name", label: "Your name", required: true, half: true, auto: "name" },
-            { name: "email", label: "Email", type: "email", required: true, half: true, auto: "email" },
-            { name: "message", label: "Message", type: "textarea", required: true },
-          ]}
-        />
-      </div>
-    );
   if (kind === "report")
     return (
       <div className="max-w-2xl">
@@ -88,55 +72,6 @@ export function PublicForm({ kind, cats }: { kind: string; cats: { value: string
             Create an account
           </Link>
         </div>
-      </div>
-    );
-  if (kind === "add-business")
-    return (
-      <div className="max-w-3xl">
-        <Form
-          start={start}
-          submit="Submit for review"
-          action={log(submitBusiness)}
-          defaults={{ city: "Katy", opening_status: "open" }}
-          done={
-            <>
-              <p className="font-semibold text-navy">Thank you. Your listing is waiting for review.</p>
-              <p className="mt-2">
-                You can follow it in <Link href="/dashboard/submissions/">My Submissions</Link>. If this is your
-                business, claim it after it is approved to add photos and hours.
-              </p>
-            </>
-          }
-          fields={[
-            { name: "name", label: "Business name", required: true },
-            { name: "category", label: "Main category", type: "select", required: true, options: cats, half: true },
-            {
-              name: "opening_status",
-              label: "Status",
-              type: "select",
-              required: true,
-              half: true,
-              options: [
-                { value: "open", label: "Open" },
-                { value: "newly_opened", label: "Opened in the last 6 months" },
-                { value: "coming_soon", label: "Opening soon" },
-              ],
-            },
-            { name: "address", label: "Street address", required: true, auto: "street-address" },
-            { name: "city", label: "City", required: true, half: true },
-            { name: "zip_code", label: "ZIP code", required: true, half: true },
-            { name: "phone", label: "Phone", type: "tel", half: true, auto: "tel" },
-            { name: "email", label: "Public email", type: "email", half: true },
-            { name: "website", label: "Website", type: "url" },
-            {
-              name: "summary",
-              label: "Short description",
-              type: "textarea",
-              rows: 3,
-              hint: "Up to 400 characters. What do you sell or do?",
-            },
-          ]}
-        />
       </div>
     );
   return (

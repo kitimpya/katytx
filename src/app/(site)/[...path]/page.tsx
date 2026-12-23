@@ -84,7 +84,7 @@ export async function generateStaticParams() {
   try {
     const [p, c, h, z] = await Promise.all([getPages(), getCounts(), getHoods(), getZips()]);
     return [
-      ...p.filter((x) => x.path !== "/").map((x) => x.path),
+      ...p.filter((x) => !["/", "/contact/", "/add-business/"].includes(x.path)).map((x) => x.path),
       ...c.filter((x) => x.n).map((x) => x.path),
       ...h.map((x) => `/neighborhoods/${x.slug}/`),
       ...z.map((x) => `/zip-codes/${x.slug}/`),

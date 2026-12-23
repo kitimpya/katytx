@@ -47,7 +47,7 @@ export function BottomNav() {
   ];
   return (
     <nav
-      aria-label="Quick links"
+      aria-label="Bottom bar"
       className={`fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(23,23,26,.07)] transition-transform duration-300 focus-within:translate-y-0 lg:hidden ${away ? "translate-y-full" : ""}`}
     >
       <ul className="mx-auto flex max-w-lg justify-between px-2 py-1.5">

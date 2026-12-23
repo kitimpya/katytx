@@ -323,7 +323,7 @@ export type Settings = {
   footer: { links: { label: string; href: string }[] | null };
   /** Postal address printed under every newsletter. */
   newsletter?: { address: string };
-  /** Plan prices in US dollars on /pricing/. */
+  /** Plan prices in US dollars on /advertise-with-us/. */
   pricing?: Partial<import("./pricing").Prices>;
   rules: {
     review_approval?: boolean;

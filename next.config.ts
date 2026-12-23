@@ -16,6 +16,9 @@ const config: NextConfig = {
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" || supabase?.hostname === "127.0.0.1",
   },
   experimental: { serverActions: { bodySizeLimit: "6mb" } },
+  async redirects() {
+    return ["/pricing", "/advertise"].map((source) => ({ source: `${source}/`, destination: "/advertise-with-us/", permanent: true }));
+  },
   async headers() {
     // Browsers ask for the newest page each time. The server always has a finished copy and renews it in the background.
     const page = "/((?!(?:admin|dashboard|api|auth|login|register|forgot-password|reset-password|_next)(?:/|$)|.*\\.).*)";

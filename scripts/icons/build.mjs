@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import sharp from "sharp";
 const CATS = JSON.parse(readFileSync(new URL("./categories.json", import.meta.url))),
   EXTRA =
-    "Award Trophy Heart Handshake Sparkles Star BadgeCheck MapPin Map Trees FerrisWheel GraduationCap CalendarDays Briefcase CloudSun Plane Clock Library Ticket Clapperboard House Droplets Waves Landmark ToyBrick Bowling LockKeyhole LandPlot Carrot Hotel Car Moon Sparkles Flower2 Siren Shield Music Mail Newspaper Star CircleDot Smile".split(
+    "Camera LayoutGrid Megaphone Compass Phone Church Dumbbell Pizza ShoppingBag ShoppingCart Route Fuel PartyPopper Ghost TreePine Users Globe Library Wrench Stethoscope Scissors BookOpen BadgeDollarSign Eye Pencil MessageSquare ChartColumn ShieldCheck Building2 Tag Star Baby Umbrella School Truck Award Trophy Heart Handshake Sparkles Star BadgeCheck MapPin Map Trees FerrisWheel GraduationCap CalendarDays Briefcase CloudSun Plane Clock Library Ticket Clapperboard House Droplets Waves Landmark ToyBrick Bowling LockKeyhole LandPlot Carrot Hotel Car Moon Sparkles Flower2 Siren Shield Music Mail Newspaper Star CircleDot Smile".split(
       " ",
     ),
   OWN = {

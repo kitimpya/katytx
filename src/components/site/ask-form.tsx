@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { submitMessage } from "@/app/actions/public";
 import { track } from "@/lib/track";
 import { Form } from "./form-kit";
@@ -9,15 +9,27 @@ export function AskForm({
   label,
   options,
   submit,
+  listen,
 }: {
   topic: string;
   label: string;
   options: { value: string; label: string }[];
   submit: string;
+  /** Name of a page event that chooses an option, such as a click on a plan. */
+  listen?: string;
 }) {
-  const [start] = useState(() => Date.now());
+  const [start] = useState(() => Date.now()),
+    [choice, setChoice] = useState("");
+  useEffect(() => {
+    if (!listen) return;
+    const f = (e: Event) => setChoice(String((e as CustomEvent).detail));
+    window.addEventListener(listen, f);
+    return () => window.removeEventListener(listen, f);
+  }, [listen]);
   return (
     <Form
+      key={choice}
+      defaults={{ choice }}
       start={start}
       submit={submit}
       action={async (v) => {

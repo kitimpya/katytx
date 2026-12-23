@@ -402,24 +402,14 @@ export async function Template({ p }: { p: Page }) {
         <Empty title="No guides published yet" />
       );
     }
-    case "contact":
     case "report":
-    case "add-business":
-    case "submit-event": {
-      const s = await getSettings(),
-        closed =
-          p.template === "add-business"
-            ? !s.rules.business_submissions_open
-            : p.template === "submit-event"
-              ? !s.rules.event_submissions_open
-              : false;
-      if (closed) return <Empty title="Submissions are closed for now">Please check back later.</Empty>;
-      const cats =
-        p.template === "add-business"
-          ? (await getCounts()).map((x) => ({ value: x.id, label: x.name, group: x.section }))
-          : [];
-      return <PublicForm kind={p.template} cats={cats} />;
-    }
+      return <PublicForm kind="report" />;
+    case "submit-event":
+      return (await getSettings()).rules.event_submissions_open ? (
+        <PublicForm kind="submit-event" />
+      ) : (
+        <Empty title="Submissions are closed for now">Please check back later.</Empty>
+      );
     case "claim":
       return <ClaimSearch />;
     case "sitemap": {
