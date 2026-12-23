@@ -1,7 +1,7 @@
 "use client";
 import { ImageUp, X } from "lucide-react";
 import { useState } from "react";
-import { uploadImage } from "@/app/actions/shared";
+import { uploadImage, uploadImageLink } from "@/app/actions/shared";
 export async function shrink(file: File, max = 2000): Promise<File> {
   try {
     if (file.type === "image/avif") return file;
@@ -34,7 +34,25 @@ export function ImageInput({
   allowUrl?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
-    [err, setErr] = useState("");
+    [err, setErr] = useState(""),
+    [link, setLink] = useState("");
+  const applyLink = async () => {
+    const u = link.trim();
+    if (!u || busy) return;
+    setErr("");
+    // Administrators may point at a picture that is already part of this website.
+    if (allowUrl && u.startsWith("/")) {
+      onChange(u);
+      return setLink("");
+    }
+    setBusy(true);
+    const r = await uploadImageLink(u).catch(() => ({ error: "The upload did not finish." }));
+    setBusy(false);
+    if ("url" in r) {
+      onChange(r.url);
+      setLink("");
+    } else setErr(r.error);
+  };
   return (
     <div>
       {value ? (
@@ -72,13 +90,26 @@ export function ImageInput({
           />
         </label>
       )}
-      {allowUrl && !value && (
+      <div className="mt-2 flex gap-2">
         <input
-          className="field mt-2"
-          placeholder="Or paste an image address"
-          onBlur={(e) => e.target.value && onChange(e.target.value)}
+          type="text"
+          inputMode="url"
+          className="field min-w-0 flex-1"
+          aria-label={`Link to a ${label}`}
+          placeholder={value ? "Change it with a picture link" : "Or paste a picture link"}
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void applyLink();
+            }
+          }}
         />
-      )}
+        <button type="button" className="btn btn-outline" disabled={busy || !link.trim()} onClick={applyLink}>
+          {busy ? "Wait…" : "Use link"}
+        </button>
+      </div>
       {err && <p className="mt-1 text-sm text-[#B3261E]">{err}</p>}
     </div>
   );

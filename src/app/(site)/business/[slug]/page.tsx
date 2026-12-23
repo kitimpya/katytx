@@ -1,3 +1,5 @@
+import { GooglePhoto, MapSlot } from "@/components/site/google-photo";
+import { GOOGLE_PHOTOS } from "@/lib/google-places";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -260,6 +262,7 @@ export default async function Page({ params }: P) {
       </PageHead>
       <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
         <div className="min-w-0">
+          {!b.cover_url && GOOGLE_PHOTOS && <GooglePhoto id={b.id} name={b.name} />}
           {b.cover_url && (
             <figure className="mb-8">
               <div className="relative aspect-[2/1] overflow-hidden rounded-xl">
@@ -322,24 +325,26 @@ export default async function Page({ params }: P) {
           {l?.latitude && (
             <section>
               <h2 className="text-2xl font-bold">{b.business_locations.length > 1 ? "Locations" : "Location"}</h2>
-              <MapView
-                className="mt-4 h-[340px]"
-                points={b.business_locations
-                  .filter((x) => x.latitude)
-                  .map((x) => ({
-                    n: x.label ?? b.name,
-                    y: x.latitude!,
-                    x: x.longitude!,
-                    a: x.address,
-                    i: b.categories?.icon,
-                    g:
-                      t === "restaurant"
-                        ? "Restaurants"
-                        : b.categories?.section === "shopping"
-                          ? "Shopping"
-                          : "Services",
-                  }))}
-              />
+              <MapSlot name={b.name}>
+                <MapView
+                  className="mt-4 h-[340px]"
+                  points={b.business_locations
+                    .filter((x) => x.latitude)
+                    .map((x) => ({
+                      n: x.label ?? b.name,
+                      y: x.latitude!,
+                      x: x.longitude!,
+                      a: x.address,
+                      i: b.categories?.icon,
+                      g:
+                        t === "restaurant"
+                          ? "Restaurants"
+                          : b.categories?.section === "shopping"
+                            ? "Shopping"
+                            : "Services",
+                    }))}
+                />
+              </MapSlot>
               {b.business_locations.length > 1 && (
                 <ul className="panel mt-4 divide-y divide-border">
                   {b.business_locations.map((x) => (

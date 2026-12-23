@@ -1,7 +1,7 @@
 "use client";
 import { Heart, Share2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSignedIn } from "@/lib/session-hint";
 import { track } from "@/lib/track";
 let favs: Promise<Set<string>> | null = null;
@@ -24,12 +24,15 @@ export function FavoriteButton({
   const signed = useSignedIn(),
     [on, setOn] = useState(false),
     [busy, setBusy] = useState(false),
+    touched = useRef(false),
     router = useRouter();
   useEffect(() => {
-    if (signed) loadFavs().then((s) => setOn(s.has(id)));
+    // A quick tap counts, even when the saved list arrives after it.
+    if (signed) loadFavs().then((s) => touched.current || setOn(s.has(id)));
   }, [signed, id]);
   const toggle = async () => {
     if (!signed) return router.push(`/login/?next=${encodeURIComponent(location.pathname)}`);
+    touched.current = true;
     setBusy(true);
     const want = !on;
     setOn(want);

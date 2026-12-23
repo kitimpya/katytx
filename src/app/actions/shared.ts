@@ -1,5 +1,7 @@
 "use server";
 import { SB_URL } from "@/lib/env";
+import { blockedHost } from "@/lib/cover-rows";
+import { fetchImage } from "@/lib/fetch-image";
 import { EXT, magic } from "@/lib/image-type";
 import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getMe } from "@/lib/auth";
@@ -14,8 +16,35 @@ export async function uploadImage(f: FormData): Promise<{ url: string } | { erro
   const file = f.get("file");
   if (!(file instanceof File)) return { error: "Choose an image." };
   if (file.size > 5 * 1048576) return { error: "Use an image under 5 MB." };
-  const buf = new Uint8Array(await file.arrayBuffer()),
-    type = magic(buf);
+  return store(me, new Uint8Array(await file.arrayBuffer()));
+}
+/** The same, for a picture that is already online. We keep a copy, so it does not vanish when the other site changes. */
+export async function uploadImageLink(link: string): Promise<{ url: string } | { error: string }> {
+  const me = await getMe();
+  if (!me || me.status !== "active") return { error: "Sign in again." };
+  let u: URL;
+  try {
+    u = new URL(String(link).trim().slice(0, 2000));
+  } catch {
+    return { error: "Paste the full address of the picture, starting with https://" };
+  }
+  const b = blockedHost(u.hostname);
+  if (b)
+    return {
+      error: `${b === "google" ? "Google" : "Facebook and Instagram"} picture links stop working. Save the photo to your device and upload it here.`,
+    };
+  if (!(await allow("upload", 80, 3600))) return { error: "Too many uploads. Try again later." };
+  try {
+    return await store(me, await fetchImage(u.href));
+  } catch {
+    return { error: "We could not get a picture from that link. Try uploading it instead." };
+  }
+}
+async function store(
+  me: { id: string; roles: string[] },
+  buf: Uint8Array,
+): Promise<{ url: string } | { error: string }> {
+  const type = magic(buf);
   if (!type) return { error: "Use a JPG, PNG, WebP or AVIF image." };
   const db = await userDb(),
     path = `${me.id}/${crypto.randomUUID()}.${EXT[type]}`,
@@ -23,7 +52,7 @@ export async function uploadImage(f: FormData): Promise<{ url: string } | { erro
   if (error) return { error: "The upload did not finish. Try again." };
   const url = db.storage.from("media").getPublicUrl(path).data.publicUrl;
   if (me.roles.includes("admin"))
-    await db.from("media").insert({ path, url, mime: type, bytes: file.size, uploaded_by: me.id });
+    await db.from("media").insert({ path, url, mime: type, bytes: buf.length, uploaded_by: me.id });
   return { url };
 }
 type Hr = {

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 import { coverRows } from "@/lib/cover-rows";
 import { fetchImage, isPublic } from "@/lib/fetch-image";
+import { sameName } from "@/lib/google-places";
 import { autoMap, cleanRow, csvCell, ENTITIES, parseHours } from "@/lib/admin/import";
 import { cleanHtml } from "@/lib/admin/coerce";
 import { fuelCost, straightLine } from "@/lib/calc";
@@ -194,5 +195,24 @@ describe("cover photos", () => {
       "https://[::1]/",
     ])
       await expect(fetchImage(u)).rejects.toThrow();
+  });
+});
+describe("Google place names", () => {
+  it("accepts the same business and refuses its neighbors", () => {
+    for (const [a, b] of [
+      ["1463 Auto Repair LLC", "1463 Auto Repair"],
+      ["Abuelo's Mexican Restaurant", "Abuelo\u2019s Mexican Restaurant"],
+      ["Buc-ee's", "Buc-ee's"],
+      ["Starbucks", "Starbucks Coffee Company"],
+    ])
+      expect(sameName(a, b), a).toBe(true);
+    for (const [a, b] of [
+      ["1463 Auto Repair LLC", "Katy Auto Repair"],
+      ["Katy Dental", "Katy Nails"],
+      ["Subway", "Starbucks"],
+      ["Walmart", "Walmart Vision Center Eye Doctor"],
+      ["Katy", "Katy"],
+    ])
+      expect(sameName(a, b), a).toBe(false);
   });
 });

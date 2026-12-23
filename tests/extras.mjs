@@ -1,5 +1,6 @@
 // Browser test of the brand page, Spanish, phone menu bar, map icons, newsletter and super administrator.
 // A small local server plays the part of Resend, so no real email is sent. Start the site with:
+//   GOOGLE_PLACES_KEY=test GOOGLE_EMBED_KEY=embed GOOGLE_PLACES_URL=http://localhost:4998 GOOGLE_PHOTOS_PER_MONTH=2 \
 //   RESEND_API_URL=http://localhost:4999 RESEND_API_KEY=test NEWSLETTER_FROM="Test <t@example.test>" npm start
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
@@ -24,6 +25,41 @@ const server = createServer((q, r) => {
     r.end("{}");
   });
 }).listen(4999);
+// Plays the part of Google Places. The picture link has a new address each time, as Google's does.
+const asked = [];
+const google = createServer((q, r) => {
+  let b = "";
+  q.on("data", (d) => (b += d));
+  q.on("end", () => {
+    asked.push(q.url);
+    const name = b && JSON.parse(b).textQuery;
+    r.setHeader("content-type", "application/json");
+    r.end(
+      JSON.stringify(
+        q.url === "/places:searchText"
+          ? {
+              places: [
+                {
+                  id: "PLACE1",
+                  displayName: { text: /Little Pigs/.test(name) ? "3 Little Pigs Ramen Katy" : "Another Shop" },
+                },
+              ],
+            }
+          : q.url === "/places/PLACE1"
+            ? {
+                photos: [
+                  {
+                    name: "places/PLACE1/photos/PIC" + asked.length,
+                    googleMapsUri: "https://www.google.com/maps/photo",
+                    authorAttributions: [{ displayName: "Sample Visitor", uri: "//maps.google.com/maps/contrib/1" }],
+                  },
+                ],
+              }
+            : { photoUri: `https://lh3.googleusercontent.com/test-${asked.length}` },
+      ),
+    );
+  });
+}).listen(4998);
 const br = await chromium.launch({
     executablePath: process.env.CHROME ?? "/usr/bin/google-chrome",
     args: ["--enable-unsafe-swiftshader"],
@@ -45,6 +81,53 @@ const pins = await p.locator("img[src^='/map-icons/']").evaluateAll((a) => a.map
 for (const f of pins) if (!(await p.request.get(f)).ok()) bad.push(f);
 ok("every category has a map icon", pins.length === 90 && !bad.length, `${pins.length} ${bad}`);
 ok("brand is in the footer", await p.locator("footer a[href='/brand/']").isVisible());
+// Live Google photos
+{
+  const view = async (slug) => {
+    const g = await br.newPage();
+    await g.route("https://lh3.googleusercontent.com/**", (x) =>
+      x.fulfill({
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="4"/>',
+      }),
+    );
+    await g.route("https://www.google.com/**", (x) => x.fulfill({ contentType: "text/html", body: "map" }));
+    const got = g.waitForResponse(/api\/place-photo/);
+    await g.goto(`${B}/business/${slug}/`);
+    await got;
+    await g.waitForTimeout(700);
+    const o = await g.evaluate(() => ({
+      src: document.querySelector("main figure img")?.src,
+      text: document.querySelector("main figure")?.innerText ?? "",
+      map: document.querySelector("main iframe")?.src,
+      ours: document.querySelectorAll(".maplibregl-map").length,
+    }));
+    await g.close();
+    return o;
+  };
+  const one = await view("3-little-pigs-ramen"),
+    two = await view("3-little-pigs-ramen"),
+    other = await view("1463-auto-repair-llc"),
+    three = await view("3-little-pigs-ramen");
+  ok(
+    "Google photo with its credit",
+    /Sample Visitor/.test(one.text) && /Google Maps/.test(one.text),
+    JSON.stringify(one),
+  );
+  ok("Google map takes the place of ours", /embed\/v1\/place\?key=embed/.test(one.map ?? "") && one.ours === 0);
+  ok("photo link is fresh each time", one.src && two.src && one.src !== two.src);
+  ok("the name is looked up once", asked.filter((x) => x === "/places:searchText").length === 2, asked.join());
+  ok("another business's photo is not used", !other.src && !other.map);
+  ok("stops at the monthly limit", !three.src, JSON.stringify(three));
+  const { data: kept } = await root.from("business_places").select("*");
+  ok("only the place ID is kept", kept.length === 2 && !JSON.stringify(kept).includes("googleusercontent"));
+  const anon = await fetch(`${API}/rest/v1/rpc/google_use`, {
+    method: "POST",
+    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "content-type": "application/json" },
+    body: '{"k":"photo","cap":9}',
+  });
+  ok("visitors cannot touch the counter", anon.status >= 400, String(anon.status));
+}
 // Spanish
 await p.goto(B + "/");
 await p.locator("header").getByRole("button", { name: "Ver en español" }).click();
@@ -193,5 +276,6 @@ await db.end();
 ok("no page errors", !errors.length, errors.join("\n"));
 await br.close();
 server.close();
+google.close();
 console.log(failed ? `${failed} failed` : "All extra checks passed");
 process.exit(failed ? 1 : 0);

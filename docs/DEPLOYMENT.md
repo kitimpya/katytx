@@ -59,6 +59,20 @@ Only you can add or remove other administrators, in Admin > Users.
 3. In Admin > Newsletter, add your postal address. U.S. law requires one in every newsletter.
 4. Press **Email a confirmation link to people waiting**. Only confirmed people get the newsletter.
 
+## Google Maps photos (optional)
+
+Business pages without a cover can show a photo straight from Google. Only Google's place ID is stored, as its rules require.
+
+1. In [Google Cloud](https://console.cloud.google.com/), make a project and turn on billing. Google asks for a card.
+2. Turn on **Places API (New)** and **Maps Embed API**.
+3. Make two keys under APIs and Services > Credentials:
+   - First key: limit it to Places API (New). Add it in HCode as `GOOGLE_PLACES_KEY`.
+   - Second key: limit it to the Maps Embed API and to your website address. Add it as `GOOGLE_EMBED_KEY`.
+4. In Google Cloud > Quotas, set a low daily limit for Places API as a second safety net. Add a budget alert too.
+5. Deploy. Admin > Cover Photos shows how many photos were used this month.
+
+The site stops at 950 photos a month. Google gives 1,000 free and charges for more. Change `GOOGLE_PHOTOS_PER_MONTH` to raise it.
+
 ## 7. After launch
 
 - Add the site to Google Search Console and submit `https://explorekatytx.com/sitemap.xml`.
