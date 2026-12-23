@@ -4,7 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { flush, optedOut, track } from "@/lib/track";
 /** Records page views once per navigation. A page can describe its subject with <PageEntity>. */
-export function Tracker({ ga }: { ga: string }) {
+/** Google counts visits on the real website only, not on test copies. */
+const REAL = /(^|\.)explorekatytx\.com$/;
+export function Tracker({ ga, gtm }: { ga: string; gtm: string }) {
   const path = usePathname();
   useEffect(() => {
     const t = setTimeout(() => {
@@ -37,10 +39,17 @@ export function Tracker({ ga }: { ga: string }) {
   }, []);
   const allowGa = useSyncExternalStore(
     () => () => {},
-    () => Boolean(ga) && !optedOut(),
+    () => !optedOut() && REAL.test(location.hostname),
     () => false,
   );
-  return allowGa ? (
+  if (allowGa && gtm)
+    return (
+      <Script
+        id="gtm"
+        strategy="afterInteractive"
+      >{`window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});(function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=${gtm}';document.head.appendChild(s);})();`}</Script>
+    );
+  return allowGa && ga ? (
     <>
       <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga}`} strategy="lazyOnload" />
       <Script

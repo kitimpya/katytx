@@ -171,7 +171,11 @@ export async function Footer({ s }: { s: Settings }) {
               <a className="underline" href="https://www.openstreetmap.org/copyright">
                 OpenStreetMap contributors
               </a>{" "}
-              (ODbL). Boundaries and population: U.S. Census Bureau.
+              (ODbL) and{" "}
+              <a className="underline" href="https://docs.overturemaps.org/attribution/">
+                Overture Maps Foundation
+              </a>
+              . Boundaries and population: U.S. Census Bureau.
             </p>
             {total > 0 && (
               <p className="font-semibold text-white">

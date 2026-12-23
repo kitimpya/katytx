@@ -2,7 +2,7 @@ import { Bars, Download, StateMap, Trend } from "@/components/dash/charts";
 import { Bad, Card, Head, Stat } from "@/components/dash/kit";
 import { ParamSelect, RangeForm } from "@/components/dash/range-form";
 import { requireAdmin } from "@/lib/auth";
-import { GA_ID } from "@/lib/env";
+import { GA_ID, GTM_ID } from "@/lib/env";
 import { fmtDate, num } from "@/lib/format";
 import { change, previous, span } from "@/lib/ranges";
 import { userDb } from "@/lib/supabase/server";
@@ -350,8 +350,8 @@ export default async function P({ searchParams }: { searchParams: Promise<Record
       </div>
       <p className="panel mt-8 p-4 text-sm">
         <strong className="text-navy">Google Analytics 4:</strong>{" "}
-        {GA_ID
-          ? `connected (${GA_ID}). Open analytics.google.com for its reports.`
+        {GTM_ID || GA_ID
+          ? `connected (${GTM_ID || GA_ID}). Open analytics.google.com for its reports.`
           : "not connected. It is optional. Add NEXT_PUBLIC_GA_ID in HCode to use it as well."}
       </p>
     </>

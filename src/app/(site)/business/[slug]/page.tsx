@@ -583,7 +583,7 @@ export default async function Page({ params }: P) {
                 <a className="underline" href={b.source_url} rel="noopener">
                   OpenStreetMap
                 </a>
-                .{" "}
+                {b.source.includes("Overture") && " and Overture Maps"}.{" "}
               </>
             ) : null}
             {b.last_verified ? `Checked ${fmtDate(b.last_verified)}. ` : "Not yet verified by us. "}

@@ -52,7 +52,7 @@ export async function GET() {
     "",
     `> Independent guide and business directory for Greater Katy, Texas. It lists ${total.toLocaleString("en-US")} local businesses, with ZIP codes, maps, schools, events, things to do and travel times. Not affiliated with the City of Katy.`,
     "",
-    "Katy, Texas is a city west of Houston. Many places with a Katy address are outside the city limits, in ZIP codes 77449, 77450, 77493 and 77494. Basic listing details come from OpenStreetMap contributors and business owners. Hours can change, so tell people to call first. Paid listings are always marked as Featured.",
+    "Katy, Texas is a city west of Houston. Many places with a Katy address are outside the city limits, in ZIP codes 77449, 77450, 77493 and 77494. Basic listing details come from OpenStreetMap contributors, Overture Maps and business owners. Hours can change, so tell people to call first. Paid listings are always marked as Featured.",
     ...groups.filter(([, l]) => l.length).flatMap(([t, l]) => ["", `## ${t}`, "", ...new Set(l)]),
     "",
   ].join("\n");

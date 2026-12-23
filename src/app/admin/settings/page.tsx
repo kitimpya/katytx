@@ -3,7 +3,7 @@ import { Card, Head } from "@/components/dash/kit";
 import { SettingsForms } from "@/components/dash/settings-forms";
 import { requireAdmin } from "@/lib/auth";
 import { getArticles, getSettings } from "@/lib/data";
-import { GA_ID } from "@/lib/env";
+import { GA_ID, GTM_ID } from "@/lib/env";
 import { userDb } from "@/lib/supabase/server";
 export const metadata = { title: "Website Settings" };
 export default async function P() {
@@ -19,7 +19,11 @@ export default async function P() {
         !!process.env.SUPABASE_SECRET_KEY,
         "Needed for visit tracking, contact forms and account deletion.",
       ],
-      ["Google Analytics 4 (NEXT_PUBLIC_GA_ID)", !!GA_ID, "Optional."],
+      [
+        "Google Analytics through Tag Manager (NEXT_PUBLIC_GTM_ID)",
+        !!(GTM_ID || GA_ID),
+        "Counts visits on the real website only.",
+      ],
       [
         "Driving directions (ROUTING_URL)",
         !!process.env.ROUTING_URL,

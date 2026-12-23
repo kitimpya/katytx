@@ -287,7 +287,8 @@ export default async function Page({ params }: Props) {
           </Section>
           {page === 1 && <Related path={c.path} cat={c} skip={rel.map((x) => x.path)} />}
           <p className="mt-10 text-sm text-muted-foreground">
-            Basic details come from OpenStreetMap contributors and business owners. Hours can change, so call first.
+            Basic details come from OpenStreetMap contributors, Overture Maps and business owners. Hours can change, so
+            call first.
           </p>
         </div>
       </>

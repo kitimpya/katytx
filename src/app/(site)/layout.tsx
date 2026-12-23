@@ -6,7 +6,7 @@ import { Preload } from "@/components/site/preload";
 import { Progress } from "@/components/site/progress";
 import { Tracker } from "@/components/site/tracker";
 import { getSettings } from "@/lib/data";
-import { DB_CONNECTED, GA_ID } from "@/lib/env";
+import { DB_CONNECTED, GA_ID, GTM_ID } from "@/lib/env";
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const s = await getSettings();
   return (
@@ -23,7 +23,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Translator />
       <Preload />
       <Progress />
-      <Tracker ga={GA_ID} />
+      <Tracker ga={GA_ID} gtm={GTM_ID} />
     </>
   );
 }
