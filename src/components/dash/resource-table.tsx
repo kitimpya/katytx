@@ -1,12 +1,15 @@
 "use client";
 import Link from "@/components/dash/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ExternalLink, Pencil } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { bulkAction } from "@/app/actions/admin";
 import { RESOURCES } from "@/lib/admin/resources";
 import { fmtDate } from "@/lib/format";
+import { Act } from "./action";
 import { Pill } from "./kit";
+export type Filter = { key: string; label: string; options: [string, string][] };
 const get = (r: Record<string, unknown>, p: string): unknown =>
   p
     .split(".")
@@ -21,12 +24,14 @@ export function ResourceTable({
   total,
   page,
   size,
+  filters = [],
 }: {
   resource: string;
   rows: Record<string, unknown>[];
   total: number;
   page: number;
   size: number;
+  filters?: Filter[];
 }) {
   const r = RESOURCES[resource],
     [sel, setSel] = useState<string[]>([]),
@@ -67,6 +72,7 @@ export function ResourceTable({
     if (/_at$|_on$/.test(k) && v) return fmtDate(String(v), { month: "short", day: "numeric", year: "numeric" });
     return Array.isArray(v) ? v.join(", ") : v == null ? "" : String(v);
   };
+  const view = (x: Record<string, unknown>) => (x.status && x.status !== "published" ? null : (r.preview?.(x) ?? null));
   const pages = Math.max(1, Math.ceil(total / size));
   return (
     <div>
@@ -81,6 +87,7 @@ export function ResourceTable({
           <input
             name="q"
             aria-label={`Search ${r.title}`}
+            key={sp.get("q") ?? ""}
             defaultValue={sp.get("q") ?? ""}
             placeholder={`Search ${r.title.toLowerCase()}`}
             className="field !w-60"
@@ -101,6 +108,29 @@ export function ResourceTable({
               </option>
             ))}
           </select>
+        )}
+        {filters.map((f) => (
+          <select
+            key={f.key}
+            aria-label={f.label}
+            className={`field !w-auto max-w-48 ${sp.get(f.key) ? "!border-primary !bg-secondary font-semibold" : ""}`}
+            value={sp.get(f.key) ?? ""}
+            onChange={(e) => nav({ [f.key]: e.target.value })}
+          >
+            <option value="">{f.key === "sort" ? "Last changed" : `${f.label}: any`}</option>
+            {f.options.map(([k, l]) => (
+              <option key={k} value={k}>
+                {f.key === "category" || f.key === "zip" || f.key === "missing" || f.key === "photo" || f.key === "sort"
+                  ? l
+                  : `${f.label}: ${l}`}
+              </option>
+            ))}
+          </select>
+        ))}
+        {[...sp.keys()].some((k) => k !== "page") && (
+          <Link href={path} className="px-2 text-sm font-semibold text-primary hover:underline">
+            Clear filters
+          </Link>
         )}
         {sel.length > 0 && (
           <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-1.5">
@@ -151,6 +181,7 @@ export function ResourceTable({
                   {l}
                 </th>
               ))}
+              <th className="sticky right-0 bg-[#FAFAFB] px-3 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody data-preload-idle="2">
@@ -166,7 +197,7 @@ export function ResourceTable({
                   />
                 </td>
                 {r.cols.map(([k], i) => (
-                  <td key={k} className={`max-w-72 truncate px-3 py-3 ${i ? "text-muted-foreground" : ""}`}>
+                  <td key={k} className={`max-w-56 truncate px-3 py-3 ${i ? "text-muted-foreground" : ""}`}>
                     {i === 0 ? (
                       <Link
                         className="font-semibold text-navy hover:text-primary hover:underline"
@@ -179,12 +210,49 @@ export function ResourceTable({
                     )}
                   </td>
                 ))}
+                <td className="sticky right-0 bg-white px-3 py-1.5 shadow-[-8px_0_8px_-8px_rgba(23,23,26,.18)]">
+                  <span className="flex items-center justify-end gap-1.5">
+                    {view(x) && (
+                      <a
+                        href={view(x)!}
+                        target="_blank"
+                        rel="noopener"
+                        className="icon-btn !size-9"
+                        aria-label={`View ${x[r.label]} on the website`}
+                        title="View on the website"
+                      >
+                        <ExternalLink className="size-4" aria-hidden />
+                      </a>
+                    )}
+                    <Link
+                      href={`/admin/${resource}/${x.id}/`}
+                      className="btn btn-outline !min-h-9 !px-3"
+                      aria-label={`Edit ${x[r.label]}`}
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                      Edit
+                    </Link>
+                    <Act
+                      small
+                      danger
+                      done="Deleted"
+                      confirm={`Delete “${x[r.label]}” for good? This cannot be undone. To hide it instead, open it and choose Archive.`}
+                      run={async () => {
+                        const d = await bulkAction(resource, [String(x.id)], "delete");
+                        if (d.ok) router.refresh();
+                        return { ...d, message: d.ok ? undefined : d.message };
+                      }}
+                    >
+                      Delete
+                    </Act>
+                  </span>
+                </td>
               </tr>
             ))}
             {!rows.length && (
               <tr>
-                <td colSpan={9} className="px-4 py-10 text-center text-muted-foreground">
-                  Nothing found. Change the search or status, or add a {r.one}.
+                <td colSpan={12} className="px-4 py-10 text-center text-muted-foreground">
+                  Nothing matches. Clear the filters, or add a {r.one}.
                 </td>
               </tr>
             )}

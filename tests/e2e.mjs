@@ -411,6 +411,36 @@ await step("admin", async () => {
   ok("import undone", await toast(p, "2 removed"));
   await go(p, "/business/csv-one-e2e/");
   ok("rolled-back listing is gone", (await p.innerText("main")).includes("could not find"));
+  await go(p, "/admin/businesses/");
+  const rows = () => p.locator("main tbody tr").count(),
+    count = async () => Number((await p.locator("main").innerText()).match(/([\d,]+) total/)[1].replace(",", ""));
+  const every = await count();
+  await p.getByLabel("ZIP code", { exact: true }).selectOption("77449");
+  await p.waitForURL(/zip=77449/);
+  await p.waitForTimeout(900);
+  const inZip = await count();
+  ok("filter by ZIP code", inZip > 0 && inZip < every, `${inZip} of ${every}`);
+  await p.getByLabel("Category", { exact: true }).selectOption({ label: "Dentists" });
+  await p.waitForURL(/category=/);
+  await p.waitForTimeout(900);
+  const both = await count();
+  ok("two filters together", both > 0 && both < inZip && (await rows()) === Math.min(50, both), `${both}`);
+  await p.getByLabel("Missing", { exact: true }).selectOption("phone");
+  await p.waitForURL(/missing=phone/);
+  await p.waitForTimeout(900);
+  ok("filter by missing details", (await count()) <= both);
+  await p.getByRole("link", { name: "Clear filters" }).click();
+  await p.waitForTimeout(1500);
+  ok("filters clear", (await count()) === every);
+  await root.from("businesses").insert({ name: "Row Delete E2E", slug: "row-delete-e2e", status: "draft" });
+  await go(p, "/admin/businesses/?q=Row%20Delete");
+  await p.getByRole("link", { name: "Edit Row Delete E2E" }).click();
+  await p.waitForURL(/businesses\/[0-9a-f-]{36}/);
+  ok("edit button opens the record", (await p.locator("#i-name").inputValue()) === "Row Delete E2E");
+  await go(p, "/admin/businesses/?q=Row%20Delete");
+  await p.locator("tbody tr", { hasText: "Row Delete E2E" }).getByRole("button", { name: "Delete" }).click();
+  await confirm(p, "Delete");
+  ok("delete button removes the record", await toast(p, "Nothing matches"));
   await go(p, "/admin/photos/");
   const pic = "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/building.jpg",
     line = (slug, img) =>

@@ -187,6 +187,7 @@ const B = {
   cols: [
     ["name", "Name"],
     ["categories.name", "Category"],
+    ["business_locations.zip_code", "ZIP code"],
     ["status", "Status"],
     ["verified", "Verified"],
     ["featured", "Featured"],
