@@ -1,37 +1,34 @@
-import {
-  BadgeCheck,
-  CalendarPlus,
-  Camera,
-  ChartColumn,
-  Clock,
-  Globe,
-  Inbox,
-  MapPin,
-  PenLine,
-  Phone,
-  Store,
-  type LucideIcon,
-} from "lucide-react";
+import { CalendarPlus, ChartColumn, ChevronRight, Eye, PenLine, Store, Users } from "lucide-react";
 import Link from "@/components/dash/link";
-import { Card, Hero, Pill, Stat, Steps } from "@/components/dash/kit";
+import { Trend } from "@/components/dash/charts";
+import { Card, Figures, Pill, Stat } from "@/components/dash/kit";
 import { adminOverview, requireAdmin } from "@/lib/auth";
 import { fmtDate, num } from "@/lib/format";
 import { span } from "@/lib/ranges";
 import { userDb } from "@/lib/supabase/server";
-const L: [string, string, string][] = [
-  ["total_businesses", "Total businesses", "/admin/businesses/"],
-  ["published_businesses", "Published", "/admin/businesses/?status=published"],
-  ["pending_businesses", "Pending businesses", "/admin/businesses/?status=pending"],
-  ["verified_businesses", "Verified", "/admin/businesses/"],
-  ["claimed_businesses", "Claimed", "/admin/claims/"],
-  ["featured_businesses", "Featured", "/admin/settings/"],
-  ["registered_users", "Registered users", "/admin/users/"],
+/** Work that waits for an administrator: figure, one, many, address. */
+const TODO: [string, string, string, string][] = [
+  ["pending_submissions", "submission", "submissions", "/admin/submissions/"],
+  ["pending_reviews", "review to approve", "reviews to approve", "/admin/reviews/"],
+  ["pending_replies", "reply from a business", "replies from businesses", "/admin/reviews/?status=replies"],
+  ["pending_claims", "ownership claim", "ownership claims", "/admin/claims/"],
+  ["pending_businesses", "new business to check", "new businesses to check", "/admin/businesses/?status=pending"],
+];
+const QUALITY: [string, string][] = [
+  ["address", "Street address"],
+  ["website", "Website"],
+  ["phone", "Phone number"],
+  ["hours", "Opening hours"],
+  ["photos", "Photo"],
+  ["verified", "Checked by us"],
+];
+const MORE: [string, string, string][] = [
+  ["claimed_businesses", "Claimed listings", "/admin/claims/"],
+  ["featured_businesses", "Featured listings", "/admin/settings/"],
   ["business_owners", "Business owners", "/admin/users/?role=business_owner"],
-  ["total_reviews", "Total reviews", "/admin/reviews/?status=all"],
-  ["pending_reviews", "Pending reviews", "/admin/reviews/"],
+  ["total_reviews", "Reviews", "/admin/reviews/?status=all"],
   ["upcoming_events", "Upcoming events", "/admin/events/"],
-  ["published_articles", "Published articles", "/admin/articles/"],
-  ["pending_submissions", "Pending submissions", "/admin/submissions/"],
+  ["published_articles", "Articles", "/admin/articles/"],
 ];
 export default async function P() {
   const me = await requireAdmin(),
@@ -64,144 +61,150 @@ export default async function P() {
       </li>
     ),
     short = (d: string) => fmtDate(d, { month: "short", day: "numeric" });
-  const n = o,
-    v = (k: string) => num(n[k] ?? 0),
+  const v = (k: string) => num(o[k] ?? 0),
     d = (dp ?? {}) as Record<string, number>,
     all = d.listings ?? 0,
     pct = (k: string) => (all ? Math.round((100 * (d[k] ?? 0)) / all) : 0),
-    step = (label: string, k: string, icon: LucideIcon) => ({
-      label,
-      icon,
-      sub: `${pct(k)}% of listings`,
-      done: all > 0 && pct(k) >= 90,
-      href: "/admin/businesses/",
-    }),
-    steps = [
-      {
-        label: "Listings",
-        icon: Store,
-        sub: `${num(all)} live`,
-        done: all > 0,
-        href: "/admin/businesses/?status=published",
-      },
-      step("Addresses", "address", MapPin),
-      step("Websites", "website", Globe),
-      step("Phone numbers", "phone", Phone),
-      step("Opening hours", "hours", Clock),
-      step("Photos", "photos", Camera),
-      step("Verified", "verified", BadgeCheck),
-    ],
-    t = (rep as { traffic?: Record<string, number>; daily?: { visitors: number }[] } | null) ?? {},
-    waiting = [
-      "pending_businesses",
-      "pending_reviews",
-      "pending_replies",
-      "pending_claims",
-      "pending_submissions",
-    ].reduce((a, k) => a + (n[k] ?? 0), 0),
-    ev = next?.events as unknown as { id: string; title: string } | undefined;
+    t = (rep as { traffic?: Record<string, number>; daily?: { d: string; visitors: number }[] } | null) ?? {},
+    todo = TODO.filter(([k]) => o[k]),
+    waiting = todo.reduce((a, [k]) => a + o[k], 0),
+    ev = next?.events as unknown as { id: string; title: string } | undefined,
+    all_ = (href: string) => (
+      <Link className="text-sm font-semibold text-primary hover:underline" href={href}>
+        See all
+      </Link>
+    );
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
-        <Hero
-          image={<img src="/brand/explore-katy-mark.svg" alt="" className="h-40 w-auto p-3" />}
-          tags={[
-            me.roles.includes("super_admin") ? "Super administrator" : "Administrator",
-            fmtDate(new Date().toISOString()),
-          ]}
-          first={`Hello, ${me.name.split(" ")[0]}`}
-          second="Explore Katy"
-          line={`${v("published_businesses")} live listings. ${v("registered_users")} members. ${v("published_articles")} guides.`}
-        >
-          <Link href="/admin/articles/new/" className="btn bg-navy text-white hover:bg-black">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1>Hello, {me.name.split(" ")[0]}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {fmtDate(new Date().toISOString())}.{" "}
+            {ev ? (
+              <>
+                Next event:{" "}
+                <Link className="font-medium text-navy hover:underline" href={`/admin/events/${ev.id}/`}>
+                  {ev.title}, {short(next!.starts_at)}
+                </Link>
+              </>
+            ) : (
+              "No events are coming up."
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/events/new/" className="btn btn-outline">
+            <CalendarPlus className="size-4" aria-hidden />
+            Add event
+          </Link>
+          <Link href="/admin/articles/new/" className="btn btn-outline">
             <PenLine className="size-4" aria-hidden />
             Write article
           </Link>
-          <Link href="/admin/events/new/" className="btn btn-outline">
-            Add event
-          </Link>
-          <Link href="/admin/import/" className="btn btn-outline">
-            Import CSV
-          </Link>
-        </Hero>
-        <div className="grid grid-cols-2 gap-4">
-          <Stat
-            label="Visitors, 30 days"
-            value={num(t.traffic?.visitors ?? 0)}
-            hint={`${num(t.traffic?.page_views ?? 0)} page views`}
-            icon={ChartColumn}
-            bars={(t.daily ?? []).slice(-7).map((x) => Number(x.visitors))}
-            href="/admin/analytics/"
-          />
-          <Stat
-            label="Live listings"
-            value={v("published_businesses")}
-            hint={`${v("claimed_businesses")} claimed by owners`}
-            icon={Store}
-            href="/admin/businesses/?status=published"
-          />
-          <Stat
-            label="Waiting for you"
-            value={num(waiting)}
-            hint={waiting ? "Reviews, claims and submissions" : "Nothing to approve"}
-            icon={Inbox}
-            tone="cream"
-            href="/admin/submissions/"
-          />
-          <Stat
-            label="Next event"
-            value={next ? fmtDate(next.starts_at, { month: "short", day: "numeric" }) : "None"}
-            hint={ev?.title ?? "Add one to fill the calendar"}
-            icon={CalendarPlus}
-            tone="dark"
-            href={ev ? `/admin/events/${ev.id}/` : "/admin/events/new/"}
-          />
         </div>
       </div>
-      <div className="mt-4">
-        <Steps
-          title="Directory progress"
-          tag="Goal: 90% for each step"
-          side={`${steps.filter((x) => x.done).length} of ${steps.length} done`}
-          steps={steps}
+      <Figures>
+        <Stat
+          label="Visitors"
+          value={num(t.traffic?.visitors ?? 0)}
+          hint="Last 30 days"
+          icon={ChartColumn}
+          href="/admin/analytics/"
         />
+        <Stat
+          label="Page views"
+          value={num(t.traffic?.page_views ?? 0)}
+          hint="Last 30 days"
+          icon={Eye}
+          href="/admin/analytics/"
+        />
+        <Stat
+          label="Live listings"
+          value={v("published_businesses")}
+          hint={`${v("claimed_businesses")} claimed by owners`}
+          icon={Store}
+          href="/admin/businesses/?status=published"
+        />
+        <Stat
+          label="Members"
+          value={v("registered_users")}
+          hint={`${v("business_owners")} ${o.business_owners === 1 ? "runs" : "run"} a business`}
+          icon={Users}
+          href="/admin/users/"
+        />
+      </Figures>
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1fr_1.6fr]">
+        <section className="panel overflow-hidden">
+          <div className="flex items-baseline justify-between px-5 pt-4 pb-2">
+            <h2 className="text-base">Needs your decision</h2>
+            <span className="text-sm font-semibold text-muted-foreground tabular-nums">{num(waiting)}</span>
+          </div>
+          {todo.length ? (
+            <ul className="divide-y divide-border border-t border-border">
+              {todo.map(([k, one, many, href]) => (
+                <li key={k}>
+                  <Link href={href} className="group flex items-center gap-4 px-5 py-3.5 hover:bg-muted">
+                    <span className="min-w-8 text-2xl font-bold text-primary tabular-nums">{o[k]}</span>
+                    <span className="flex-1 text-sm font-medium">{o[k] === 1 ? one : many}</span>
+                    <ChevronRight className="size-4 text-muted-foreground group-hover:text-navy" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="border-t border-border px-5 py-8 text-sm text-muted-foreground">
+              Nothing is waiting. New reviews, claims and submissions appear here.
+            </p>
+          )}
+        </section>
+        <Card title="Visitors each day" action={all_("/admin/analytics/")}>
+          <Trend data={t.daily ?? []} series={[["visitors", "Visitors"]]} height={210} group={false} />
+        </Card>
       </div>
-      <ul
-        className="mt-4 grid grid-cols-2 gap-x-6 rounded-[1.75rem] bg-white px-5 py-3 sm:grid-cols-3 lg:grid-cols-5"
-        aria-label="All figures"
-      >
-        {L.map(([k, l, h]) => (
-          <li key={k}>
-            <Link href={h} className="flex items-baseline justify-between gap-2 py-2 text-sm hover:underline">
-              <span className="text-muted-foreground">{l}</span>
-              <span className="font-semibold text-navy tabular-nums">{v(k)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
-        <Card title="Recent registrations">
+      <div className="mt-5 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+        <Card title="How complete are the listings?" action={all_("/admin/businesses/")}>
+          <ul className="space-y-3.5 pt-1">
+            {QUALITY.map(([k, l]) => (
+              <li key={k} className="grid grid-cols-[8.5rem_1fr_3rem] items-center gap-3 text-sm">
+                <span className="font-medium">{l}</span>
+                <span className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <span className="block h-full rounded-full bg-navy" style={{ width: `${pct(k)}%` }} />
+                </span>
+                <span className="text-right font-semibold text-navy tabular-nums">{pct(k)}%</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card title="Also on the site">
+          <ul className="divide-y divide-border">
+            {MORE.map(([k, l, h]) => (
+              <li key={k}>
+                <Link href={h} className="flex items-baseline justify-between gap-2 py-2 text-sm hover:text-primary">
+                  <span>{l}</span>
+                  <span className="font-semibold text-navy tabular-nums">{v(k)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+      <div className="mt-5 grid gap-5 xl:grid-cols-3">
+        <Card title="New members" action={all_("/admin/users/")}>
           <ul className="divide-y divide-border">
             {(u ?? []).map((x) =>
-              row(x.id, <strong className="text-navy">{x.full_name || x.email}</strong>, short(x.created_at)),
+              row(x.id, <span className="font-medium text-navy">{x.full_name || x.email}</span>, short(x.created_at)),
             )}
           </ul>
         </Card>
-        <Card
-          title="Recent business claims"
-          action={
-            <Link className="text-sm font-semibold text-primary" href="/admin/claims/">
-              All
-            </Link>
-          }
-        >
+        <Card title="Ownership claims" action={all_("/admin/claims/?status=all")}>
           <ul className="divide-y divide-border">
             {(c ?? []).map((x) =>
               row(
                 x.id,
                 <>
-                  <strong className="text-navy">{(x.businesses as unknown as { name: string })?.name}</strong>,{" "}
-                  {x.contact_name}
+                  <span className="font-medium text-navy">{(x.businesses as unknown as { name: string })?.name}</span>
+                  <span className="text-muted-foreground">, {x.contact_name}</span>
                 </>,
                 <Pill s={x.status} />,
               ),
@@ -209,12 +212,12 @@ export default async function P() {
           </ul>
           {!c?.length && <p className="text-sm text-muted-foreground">No claims yet.</p>}
         </Card>
-        <Card title="Recently added listings">
+        <Card title="Newest listings" action={all_("/admin/businesses/")}>
           <ul className="divide-y divide-border">
             {(b ?? []).map((x) =>
               row(
                 x.id,
-                <Link className="font-semibold text-primary" href={`/admin/businesses/${x.id}/`}>
+                <Link className="font-medium text-navy hover:text-primary" href={`/admin/businesses/${x.id}/`}>
                   {x.name}
                 </Link>,
                 <Pill s={x.status} />,

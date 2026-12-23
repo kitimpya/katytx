@@ -25,7 +25,7 @@ export function RangeForm({
     };
   return (
     <div className="mb-6 flex flex-wrap items-end gap-3">
-      <label className="text-sm font-semibold">
+      <label className="block text-sm font-semibold [&>.field]:block">
         Period
         <select
           className="field mt-1 !w-44"
@@ -45,7 +45,7 @@ export function RangeForm({
       </label>
       {k === "custom" && (
         <>
-          <label className="text-sm font-semibold">
+          <label className="block text-sm font-semibold [&>.field]:block">
             From
             <input
               type="date"
@@ -55,7 +55,7 @@ export function RangeForm({
               onChange={(e) => e.target.value && go({ from: e.target.value })}
             />
           </label>
-          <label className="text-sm font-semibold">
+          <label className="block text-sm font-semibold [&>.field]:block">
             To
             <input
               type="date"
@@ -87,7 +87,7 @@ export function ParamSelect({ name, label, options }: { name: string; label: str
     r = useRouter(),
     p = usePathname();
   return (
-    <label className="text-sm font-semibold">
+    <label className="block text-sm font-semibold [&>.field]:block">
       {label}
       <select
         className="field mt-1 !w-52"

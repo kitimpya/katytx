@@ -77,15 +77,19 @@ async function buildPages() {
   const todo = [...new Set(list)],
     total = todo.length;
   let failed = 0;
-  await Promise.all(
-    [1, 2, 3].map(async () => {
-      for (let p; (p = todo.shift());) {
-        const r = await open(p).catch(() => void failed++);
-        // A stale page answers at once and is rebuilt behind the scenes, so leave time for that.
-        await pause(r?.cache === "STALE" ? 700 : 30);
-      }
-    }),
-  );
+  // Main pages first, three at a time. Single listings follow one by one, so visitors keep most of the server.
+  const work = async (pages, rest) => {
+    for (let p; (p = pages.shift());) {
+      const r = await open(p).catch(() => void failed++);
+      // A stale page answers at once and is rebuilt behind the scenes, so leave time for that.
+      await pause(r?.cache === "STALE" ? 700 : rest);
+    }
+  };
+  const one = todo.filter((p) => p.startsWith("/business/")),
+    main = todo.filter((p) => !p.startsWith("/business/"));
+  await Promise.all([1, 2, 3].map(() => work(main, 30)));
+  console.log(`Main pages are ready (${Math.round((Date.now() - t) / 1000)} seconds).`);
+  await work(one, 60);
   console.log(`${total - failed} pages are ready (${Math.round((Date.now() - t) / 1000)} seconds).`);
 }
 const katyDay = () =>

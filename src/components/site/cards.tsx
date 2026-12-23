@@ -12,11 +12,11 @@ const itemType = (s: string | null) => (s === "restaurants" ? "restaurant" : "bu
 export function ListingCard({ b, list }: { b: Listing; list?: boolean }) {
   return (
     <article className={`panel relative flex gap-4 p-4 transition-colors hover:border-primary ${list ? "sm:p-5" : ""}`}>
-      <span className="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary text-primary">
-        {b.logo_url || b.cover_url ? (
-          <Image src={(b.logo_url || b.cover_url)!} alt="" fill sizes="56px" className="object-cover" />
+      <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-lg bg-secondary text-primary">
+        {b.cover_url || b.logo_url ? (
+          <Image src={(b.cover_url || b.logo_url)!} alt="" fill sizes="80px" className="object-cover" />
         ) : (
-          <Icon name={b.category_icon} className="size-6" />
+          <Icon name={b.category_icon} className="size-7" />
         )}
       </span>
       <div className="min-w-0 flex-1">

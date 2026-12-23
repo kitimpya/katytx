@@ -2,6 +2,7 @@ import { Footer } from "@/components/site/footer";
 import { BottomNav } from "@/components/site/bottom-nav";
 import { Header } from "@/components/site/header";
 import { Translator } from "@/components/site/language";
+import { Preload } from "@/components/site/preload";
 import { Progress } from "@/components/site/progress";
 import { Tracker } from "@/components/site/tracker";
 import { getSettings } from "@/lib/data";
@@ -20,6 +21,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Footer s={s} />
       <BottomNav />
       <Translator />
+      <Preload />
       <Progress />
       <Tracker ga={GA_ID} />
     </>

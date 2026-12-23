@@ -9,15 +9,13 @@ export const dynamic = "force-dynamic";
 export default async function L({ children }: { children: React.ReactNode }) {
   const me = await requireAdmin(),
     n = await adminOverview(),
-    i = (label: string, icon: string, key: string, badge?: number) => ({ href: `/admin/${key}/`, label, icon, badge });
-  const parts: [string, number][] = [
-      ["/admin/businesses/?status=pending", n.pending_businesses ?? 0],
-      ["/admin/reviews/", (n.pending_reviews ?? 0) + (n.pending_replies ?? 0)],
-      ["/admin/claims/", n.pending_claims ?? 0],
-      ["/admin/submissions/", n.pending_submissions ?? 0],
-    ],
-    waiting = parts.reduce((a, [, x]) => a + x, 0),
-    todo = parts.find(([, x]) => x)?.[0] ?? "/admin/submissions/";
+    i = (label: string, icon: string, key: string, group?: string, badge?: number) => ({
+      href: `/admin/${key}/`,
+      label,
+      icon,
+      group,
+      badge,
+    });
   return (
     <Shell
       title={me.roles.includes("super_admin") ? "Super administrator" : "Administrator"}
@@ -26,21 +24,6 @@ export default async function L({ children }: { children: React.ReactNode }) {
       unread={me.unread}
       search={{ action: "/admin/businesses/", placeholder: "Search businesses" }}
       cta={{ href: "/admin/businesses/new/", label: "Add business" }}
-      assist={
-        waiting
-          ? {
-              title: "Waiting for you",
-              text: `${waiting} ${waiting === 1 ? "item needs" : "items need"} your decision.`,
-              href: todo,
-              action: "Review now",
-            }
-          : {
-              title: "All caught up",
-              text: "Nothing is waiting for approval. Good time to add photos.",
-              href: "/admin/businesses/",
-              action: "Open listings",
-            }
-      }
       switches={[
         { href: "/", label: "View website" },
         ...(me.roles.includes("business_owner") ? [{ href: "/dashboard/business/", label: "My businesses" }] : []),
@@ -48,32 +31,32 @@ export default async function L({ children }: { children: React.ReactNode }) {
       items={[
         { href: "/admin/", label: "Dashboard", icon: "LayoutDashboard", exact: true },
         i("Analytics", "ChartColumn", "analytics"),
-        i("Businesses", "Store", "businesses", n.pending_businesses),
-        i("Categories", "Tags", "categories"),
-        i("Neighborhoods", "House", "neighborhoods"),
-        i("ZIP Codes", "MapPin", "zip-codes"),
-        i("Attractions", "FerrisWheel", "attractions"),
-        i("Restaurants", "UtensilsCrossed", "restaurants"),
-        i("Schools", "GraduationCap", "schools"),
-        i("Events", "CalendarDays", "events"),
-        i("Jobs", "Briefcase", "jobs"),
-        i("Employers", "Building2", "employers"),
-        i("Deals", "BadgePercent", "deals"),
-        i("New Businesses", "Sparkles", "new-businesses"),
-        i("Articles and Guides", "Newspaper", "articles"),
-        i("Pages", "FileText", "pages"),
-        i("Media Library", "Images", "media"),
-        i("Reviews", "Star", "reviews", (n.pending_reviews ?? 0) + (n.pending_replies ?? 0)),
-        i("Business Claims", "BadgeCheck", "claims", n.pending_claims),
-        i("Users", "Users", "users"),
-        i("Newsletter", "Mail", "newsletter"),
-        i("Submissions", "Inbox", "submissions", n.pending_submissions),
-        i("Badges", "Award", "badges"),
-        i("Cover Photos", "ImageUp", "photos"),
-        i("Download Businesses", "Download", "download"),
-        i("Import and Export", "FileSpreadsheet", "import"),
+        i("Submissions", "Inbox", "submissions", "To review", n.pending_submissions),
+        i("Reviews", "Star", "reviews", "To review", (n.pending_reviews ?? 0) + (n.pending_replies ?? 0)),
+        i("Business Claims", "BadgeCheck", "claims", "To review", n.pending_claims),
+        i("Businesses", "Store", "businesses", "Directory", n.pending_businesses),
+        i("Restaurants", "UtensilsCrossed", "restaurants", "Directory"),
+        i("New Businesses", "Sparkles", "new-businesses", "Directory"),
+        i("Categories", "Tags", "categories", "Directory"),
+        i("Cover Photos", "ImageUp", "photos", "Directory"),
+        i("Badges", "Award", "badges", "Directory"),
+        i("Deals", "BadgePercent", "deals", "Directory"),
+        i("Events", "CalendarDays", "events", "Katy guide"),
+        i("Attractions", "FerrisWheel", "attractions", "Katy guide"),
+        i("Schools", "GraduationCap", "schools", "Katy guide"),
+        i("Neighborhoods", "House", "neighborhoods", "Katy guide"),
+        i("ZIP Codes", "MapPin", "zip-codes", "Katy guide"),
+        i("Jobs", "Briefcase", "jobs", "Katy guide"),
+        i("Employers", "Building2", "employers", "Katy guide"),
+        i("Articles and Guides", "Newspaper", "articles", "Content"),
+        i("Pages", "FileText", "pages", "Content"),
+        i("Media Library", "Images", "media", "Content"),
+        i("Newsletter", "Mail", "newsletter", "Content"),
+        i("Users", "Users", "users", "Tools"),
+        i("Import and Export", "FileSpreadsheet", "import", "Tools"),
+        i("Download Businesses", "Download", "download", "Tools"),
+        i("Activity Logs", "History", "logs", "Tools"),
         { ...i("Website Settings", "Settings", "settings"), foot: true },
-        i("Activity Logs", "History", "logs"),
       ]}
     >
       {children}

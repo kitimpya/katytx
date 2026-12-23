@@ -4,16 +4,16 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { BadgeCheck, CalendarCheck, ExternalLink, MapPin, Navigation, Phone } from "lucide-react";
+import { BadgeCheck, CalendarCheck, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-react";
 import { FavoriteButton, RecordView, ShareButton } from "@/components/site/actions";
-import { Faqs, PageHead, Section, Stars, TileLink } from "@/components/site/bits";
+import { Crumbs, Faqs, Section, Stars, TileLink } from "@/components/site/bits";
 import { InquiryForm, OpenBadge, ReportReview, ReviewForm } from "@/components/site/business-widgets";
 import { ListingCard } from "@/components/site/cards";
 import { Icon } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
 import { PageEntity } from "@/components/site/tracker";
 import { getBusiness, getListings, getNearby, getRedirect, hasSubstance } from "@/lib/data";
-import { addDays, directions, fmtDate, katyToday, safeUrl, telHref } from "@/lib/format";
+import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
 import { JsonLd, abs, meta } from "@/lib/seo";
@@ -177,109 +177,135 @@ export default async function Page({ params }: P) {
       <PageEntity type={t} id={b.id} />
       <RecordView type={t} id={b.id} />
       <JsonLd data={ld} />
-      <PageHead
-        crumbs={[
-          ...(b.categories
-            ? [
-                {
-                  label:
-                    b.categories.section === "restaurants"
-                      ? "Restaurants"
-                      : b.categories.section === "shopping"
-                        ? "Shopping"
-                        : "Directory",
-                  href: `/${b.categories.section}/`,
-                },
-                { label: b.categories.name.replace(" in Katy, Texas", ""), href: b.categories.path },
-              ]
-            : []),
-          { label: b.name, href: `/business/${b.slug}/` },
-        ]}
-        h1={b.name}
-        intro={b.summary ?? auto(b)}
-      >
-        <div className="mt-3 flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1">
-          {b.opening_status === "coming_soon" ? (
-            <span className="font-bold text-[#8A5300]">Opening {b.opened_on ? fmtDate(b.opened_on) : "soon"}</span>
-          ) : b.opening_status === "temporarily_closed" ? (
-            <span className="font-bold text-[#B3261E]">Temporarily closed</span>
-          ) : (
-            h.length > 0 && <OpenBadge hours={slots(h, today, addDays(today, -1))} />
-          )}
-          <Stars avg={b.rating_avg} count={b.rating_count} />
-        </div>
-        {badges.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Badges">
-            {badges.map((a) => (
-              <li key={a.k}>
-                <Link
-                  href="/badge/#awards"
-                  prefetch={false}
-                  title={a.rule}
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#F1C9C5] bg-[#FDF1EF] py-1 pr-3.5 pl-2.5 text-sm font-semibold text-deep hover:border-primary"
+      <div className="border-b border-border bg-white">
+        <div
+          className={`wrap grid gap-x-12 gap-y-6 py-6 sm:py-8 ${b.cover_url ? "lg:grid-cols-[1fr_minmax(0,31rem)]" : ""}`}
+        >
+          <div className="flex min-w-0 flex-col">
+            <Crumbs
+              items={[
+                ...(b.categories
+                  ? [
+                      {
+                        label:
+                          b.categories.section === "restaurants"
+                            ? "Restaurants"
+                            : b.categories.section === "shopping"
+                              ? "Shopping"
+                              : "Directory",
+                        href: `/${b.categories.section}/`,
+                      },
+                      { label: b.categories.name.replace(" in Katy, Texas", ""), href: b.categories.path },
+                    ]
+                  : []),
+                { label: b.name, href: `/business/${b.slug}/` },
+              ]}
+            />
+            <div className="mt-4 flex items-center gap-4 sm:gap-5 lg:mt-auto lg:pt-5">
+              {(b.logo_url || !b.cover_url) && (
+                <span className="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl border border-border bg-secondary text-primary sm:size-20">
+                  {b.logo_url ? (
+                    <Image src={b.logo_url} alt="" fill sizes="80px" className="bg-white object-contain p-1" />
+                  ) : (
+                    <Icon name={b.categories?.icon ?? "Store"} className="size-8 sm:size-9" />
+                  )}
+                </span>
+              )}
+              <h1 className="min-w-0 text-3xl font-extrabold break-words sm:text-[2.6rem] sm:leading-[1.1]">
+                {b.name}
+              </h1>
+            </div>
+            <p className="mt-3 max-w-[62ch] text-lg leading-7 text-[#45433F]">{b.summary ?? auto(b)}</p>
+            <div className="mt-3 flex min-h-7 flex-wrap items-center gap-x-5 gap-y-1">
+              {b.opening_status === "coming_soon" ? (
+                <span className="font-bold text-[#8A5300]">Opening {b.opened_on ? fmtDate(b.opened_on) : "soon"}</span>
+              ) : b.opening_status === "temporarily_closed" ? (
+                <span className="font-bold text-[#B3261E]">Temporarily closed</span>
+              ) : (
+                h.length > 0 && <OpenBadge hours={slots(h, today, addDays(today, -1))} />
+              )}
+              <Stars avg={b.rating_avg} count={b.rating_count} />
+            </div>
+            {badges.length > 0 && (
+              <ul className="mt-3 flex flex-wrap gap-2" aria-label="Badges">
+                {badges.map((a) => (
+                  <li key={a.k}>
+                    <Link
+                      href="/badge/#awards"
+                      prefetch={false}
+                      title={a.rule}
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#F1C9C5] bg-[#FDF1EF] py-1 pr-3.5 pl-2.5 text-sm font-semibold text-deep hover:border-primary"
+                    >
+                      <Icon name={a.icon} className="size-4.5" />
+                      {a.l}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-5 flex flex-wrap gap-2">
+              {b.phone && (
+                <a className="btn btn-primary" href={telHref(b.phone)} {...T("phone_click")}>
+                  <Phone className="size-4" aria-hidden />
+                  {b.phone}
+                </a>
+              )}
+              {book && (
+                <a className="btn btn-teal" href={book} rel="noopener nofollow" target="_blank" {...T("booking_click")}>
+                  <CalendarCheck className="size-4" aria-hidden />
+                  Book
+                </a>
+              )}
+              {l?.latitude && (
+                <a
+                  className="btn btn-outline"
+                  href={directions(l, b.name)}
+                  rel="noopener"
+                  target="_blank"
+                  {...T("directions_click", l.label ?? l.address ?? undefined)}
                 >
-                  <Icon name={a.icon} className="size-4.5" />
-                  {a.l}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-5 flex flex-wrap gap-2">
-          {b.phone && (
-            <a className="btn btn-primary" href={telHref(b.phone)} {...T("phone_click")}>
-              <Phone className="size-4" aria-hidden />
-              {b.phone}
-            </a>
-          )}
-          {book && (
-            <a className="btn btn-teal" href={book} rel="noopener nofollow" target="_blank" {...T("booking_click")}>
-              <CalendarCheck className="size-4" aria-hidden />
-              Book
-            </a>
-          )}
-          {l?.latitude && (
-            <a
-              className="btn btn-outline"
-              href={directions(l, b.name)}
-              rel="noopener"
-              target="_blank"
-              {...T("directions_click", l.label ?? l.address ?? undefined)}
-            >
-              <Navigation className="size-4" aria-hidden />
-              Get directions
-            </a>
-          )}
-          {web && (
-            <a className="btn btn-outline" href={web} rel="noopener nofollow" target="_blank" {...T("website_click")}>
-              <ExternalLink className="size-4" aria-hidden />
-              Website
-            </a>
-          )}
-          <FavoriteButton type={t} id={b.id} name={b.name} />
-          <ShareButton title={b.name} id={b.id} type={t} />
-        </div>
-      </PageHead>
-      <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
-        <div className="min-w-0">
-          {!b.cover_url && GOOGLE_PHOTOS && <GooglePhoto id={b.id} name={b.name} />}
+                  <Navigation className="size-4" aria-hidden />
+                  Get directions
+                </a>
+              )}
+              {web && (
+                <a
+                  className="btn btn-outline"
+                  href={web}
+                  rel="noopener nofollow"
+                  target="_blank"
+                  {...T("website_click")}
+                >
+                  <ExternalLink className="size-4" aria-hidden />
+                  Website
+                </a>
+              )}
+              <FavoriteButton type={t} id={b.id} name={b.name} />
+              <ShareButton title={b.name} id={b.id} type={t} />
+            </div>
+          </div>
           {b.cover_url && (
-            <figure className="mb-8">
-              <div className="relative aspect-[2/1] overflow-hidden rounded-xl">
+            <figure className="order-first lg:order-none">
+              <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-muted">
                 <Image
                   src={b.cover_url}
                   alt={b.cover_alt || b.name}
                   fill
                   priority
-                  sizes="(max-width:1024px) 100vw, 800px"
+                  sizes="(max-width:1024px) 100vw, 544px"
                   className="object-cover"
                 />
               </div>
               {b.image_credit && (
-                <figcaption className="mt-1 text-xs text-muted-foreground">{b.image_credit}</figcaption>
+                <figcaption className="mt-1.5 text-xs text-muted-foreground">{b.image_credit}</figcaption>
               )}
             </figure>
           )}
+        </div>
+      </div>
+      <div className="wrap grid items-start gap-x-12 gap-y-10 pt-8 lg:grid-cols-[1fr_22rem] lg:pt-10">
+        <div className="min-w-0">
+          {!b.cover_url && GOOGLE_PHOTOS && <GooglePhoto id={b.id} name={b.name} />}
           {b.description && (
             <section className="mb-10">
               <h2 className="text-2xl font-bold">About</h2>
@@ -407,100 +433,144 @@ export default async function Page({ params }: P) {
           </section>
           <Faqs items={b.faqs} />
         </div>
-        <aside className="space-y-5">
-          <section className="panel p-5">
-            <h2 className="text-lg font-bold">Hours</h2>
-            {h.some((x) => x.day != null) ? (
-              <table className="mt-3 w-full text-sm">
-                <tbody>
-                  {week(h).map((d) => (
-                    <tr
-                      key={d.d}
-                      className={d.d === new Date(today + "T12:00:00Z").getUTCDay() ? "font-bold text-navy" : ""}
-                    >
-                      <th scope="row" className="py-1.5 text-left font-[inherit]">
-                        {d.day}
-                      </th>
-                      <td className="py-1.5 text-right">{label(d.h)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            ) : (
-              <p className="mt-2 text-sm">We do not have confirmed hours. Call before you visit.</p>
-            )}
-            {h.filter((x) => x.date && x.date >= today).length > 0 && (
-              <>
-                <h3 className="mt-4 text-sm font-bold">Holiday hours</h3>
-                <ul className="mt-1 text-sm">
-                  {h
-                    .filter((x) => x.date && x.date >= today)
-                    .map((x) => (
-                      <li key={x.date} className="flex justify-between py-1">
-                        <span>
-                          {fmtDate(x.date)}
-                          {x.note && ` (${x.note})`}
-                        </span>
-                        <span>{label([x])}</span>
-                      </li>
+        <aside className="order-first space-y-5 lg:sticky lg:top-32 lg:order-none">
+          <section className="panel overflow-hidden">
+            <h2 className="bg-navy px-5 py-3.5 text-base font-bold !text-white">Hours and contact</h2>
+            <ul className="divide-y divide-border border-b border-border text-[0.9375rem]">
+              {b.phone && (
+                <li>
+                  <a
+                    href={telHref(b.phone)}
+                    className="flex items-center gap-3 px-5 py-3 font-semibold text-navy hover:bg-muted"
+                    {...T("phone_click")}
+                  >
+                    <Phone className="size-4 shrink-0 text-primary" aria-hidden />
+                    {b.phone}
+                  </a>
+                </li>
+              )}
+              <li>
+                <a
+                  href={directions(l, b.name)}
+                  target="_blank"
+                  rel="noopener"
+                  className="flex items-start gap-3 px-5 py-3 hover:bg-muted"
+                  {...T("directions_click")}
+                >
+                  <MapPin className="mt-1 size-4 shrink-0 text-primary" aria-hidden />
+                  {full(l)}
+                </a>
+              </li>
+              {web && (
+                <li>
+                  <a
+                    href={web}
+                    rel="noopener nofollow"
+                    target="_blank"
+                    className="flex items-center gap-3 px-5 py-3 hover:bg-muted"
+                    {...T("website_click")}
+                  >
+                    <Globe className="size-4 shrink-0 text-primary" aria-hidden />
+                    <span className="truncate">{host(web)}</span>
+                  </a>
+                </li>
+              )}
+            </ul>
+            <div className="p-5">
+              {h.some((x) => x.day != null) ? (
+                <table className="-mx-2.5 w-[calc(100%+1.25rem)] border-separate border-spacing-0 text-sm">
+                  <tbody>
+                    {week(h).map((d) => (
+                      <tr
+                        key={d.d}
+                        className={
+                          d.d === new Date(today + "T12:00:00Z").getUTCDay()
+                            ? "font-bold text-navy [&>*]:bg-secondary [&>td]:rounded-r-md [&>th]:rounded-l-md"
+                            : ""
+                        }
+                      >
+                        <th scope="row" className="px-2.5 py-1.5 text-left font-[inherit]">
+                          {d.day}
+                        </th>
+                        <td className="px-2.5 py-1.5 text-right">{label(d.h)}</td>
+                      </tr>
                     ))}
-                </ul>
-              </>
-            )}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="text-sm">We do not have confirmed hours. Call before you visit.</p>
+              )}
+              {h.filter((x) => x.date && x.date >= today).length > 0 && (
+                <>
+                  <h3 className="mt-4 text-sm font-bold">Holiday hours</h3>
+                  <ul className="mt-1 text-sm">
+                    {h
+                      .filter((x) => x.date && x.date >= today)
+                      .map((x) => (
+                        <li key={x.date} className="flex justify-between py-1">
+                          <span>
+                            {fmtDate(x.date)}
+                            {x.note && ` (${x.note})`}
+                          </span>
+                          <span>{label([x])}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </>
+              )}
+            </div>
           </section>
-          <section className="panel p-5">
-            <h2 className="text-lg font-bold">Details</h2>
-            <p className="mt-3 flex gap-2">
-              <MapPin className="mt-0.5 size-5 shrink-0 text-teal-dark" aria-hidden />
-              {full(l)}
-            </p>
-            <dl className="mt-3 space-y-2 text-sm">
-              {facts.map(([k, v]) => (
-                <div key={k}>
-                  <dt className="inline text-muted-foreground">{k}: </dt>
-                  <dd className="inline font-medium">{v}</dd>
-                </div>
-              ))}
-              {b.email && (
-                <div>
-                  <dt className="inline text-muted-foreground">Email: </dt>
-                  <dd className="inline">
-                    <a className="text-primary underline" href={`mailto:${b.email}`} {...T("email_click")}>
-                      {b.email}
+          {(facts.length > 0 || b.email || soc.length > 0 || b.claimed || b.business_categories.length > 1) && (
+            <section className="panel p-5">
+              <h2 className="text-lg font-bold">Details</h2>
+              <dl className="mt-3 space-y-2 text-sm">
+                {facts.map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="inline text-muted-foreground">{k}: </dt>
+                    <dd className="inline font-medium">{v}</dd>
+                  </div>
+                ))}
+                {b.email && (
+                  <div>
+                    <dt className="inline text-muted-foreground">Email: </dt>
+                    <dd className="inline">
+                      <a className="text-primary underline" href={`mailto:${b.email}`} {...T("email_click")}>
+                        {b.email}
+                      </a>
+                    </dd>
+                  </div>
+                )}
+              </dl>
+              {b.business_categories.length > 1 && (
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {b.business_categories.map(
+                    (c) =>
+                      c.categories && (
+                        <li key={c.categories.path}>
+                          <Link className="chip" href={c.categories.path}>
+                            {c.categories.name.replace(" in Katy, Texas", "")}
+                          </Link>
+                        </li>
+                      ),
+                  )}
+                </ul>
+              )}
+              {soc.length > 0 && (
+                <p className="mt-4 flex gap-4 text-sm">
+                  {soc.map(([n, u]) => (
+                    <a key={n} className="font-semibold text-primary underline" href={u!} rel="noopener nofollow">
+                      {n}
                     </a>
-                  </dd>
+                  ))}
+                </p>
+              )}
+              {b.claimed && (
+                <div className="mt-5">
+                  <InquiryForm id={b.id} name={b.name} />
                 </div>
               )}
-            </dl>
-            {b.business_categories.length > 1 && (
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {b.business_categories.map(
-                  (c) =>
-                    c.categories && (
-                      <li key={c.categories.path}>
-                        <Link className="chip" href={c.categories.path}>
-                          {c.categories.name.replace(" in Katy, Texas", "")}
-                        </Link>
-                      </li>
-                    ),
-                )}
-              </ul>
-            )}
-            {soc.length > 0 && (
-              <p className="mt-4 flex gap-4 text-sm">
-                {soc.map(([n, u]) => (
-                  <a key={n} className="font-semibold text-primary underline" href={u!} rel="noopener nofollow">
-                    {n}
-                  </a>
-                ))}
-              </p>
-            )}
-            {b.claimed && (
-              <div className="mt-5">
-                <InquiryForm id={b.id} name={b.name} />
-              </div>
-            )}
-          </section>
+            </section>
+          )}
           {!b.claimed && (
             <section className="rounded-xl bg-accent p-5">
               <h2 className="font-bold">Is this your business?</h2>

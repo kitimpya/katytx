@@ -12,7 +12,7 @@ import {
   Tags,
 } from "lucide-react";
 import Link from "@/components/dash/link";
-import { Card, Head, Hero, None, Stat, Steps } from "@/components/dash/kit";
+import { Card, Figures, Head, Hero, None, Stat, Steps } from "@/components/dash/kit";
 import { fmtDate, num } from "@/lib/format";
 import { owned } from "@/lib/owner";
 import { change, previous, span } from "@/lib/ranges";
@@ -128,80 +128,66 @@ export default async function P() {
     pic = x?.cover_url ?? x?.logo_url;
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
-        <Hero
-          image={
-            pic ? (
-              <img src={pic} alt="" className={x?.cover_url ? "size-full object-cover" : "max-h-40 p-4"} />
-            ) : (
-              <Store className="size-16 text-primary" aria-hidden />
-            )
-          }
-          tags={[
-            list.length > 1 ? `${list.length} listings` : "Business owner",
-            x?.verified ? "Verified" : "Not verified yet",
-          ]}
-          first="Your listing"
-          second={first.name}
-          line={[
-            loc?.address,
-            loc?.zip_code,
-            x?.rating_count ? `${x.rating_avg} stars from ${x.rating_count}` : "No reviews yet",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        >
-          <Link className="btn bg-navy text-white hover:bg-black" href={`/dashboard/business/information/${q}`}>
-            <PenLine className="size-4" aria-hidden />
-            Edit listing
+      <Hero
+        image={
+          pic ? (
+            <img src={pic} alt="" className={x?.cover_url ? "size-full object-cover" : "max-h-14 p-1"} />
+          ) : (
+            <Store className="size-7 text-primary" aria-hidden />
+          )
+        }
+        title={first.name}
+        line={[
+          [loc?.address, loc?.zip_code].filter(Boolean).join(", "),
+          x?.verified ? "Checked by us" : "Not checked by us yet",
+          x?.rating_count ? `${x.rating_avg} stars from ${x.rating_count}` : "No reviews yet",
+        ]
+          .filter(Boolean)
+          .join(". ")}
+      >
+        {x?.status === "published" && (
+          <Link className="btn btn-outline" href={`/business/${x.slug}/`}>
+            View page
           </Link>
-          {x?.status === "published" && (
-            <Link className="btn btn-outline" href={`/business/${x.slug}/`}>
-              View page
-            </Link>
-          )}
-          <Link className="btn btn-outline" href="/dashboard/business/analytics/">
-            Full report
-          </Link>
-        </Hero>
-        <div className="grid grid-cols-2 gap-4">
-          <Stat
-            label="Profile views"
-            value={num(sum("views"))}
-            delta={change(sum("views"), sum("views", "p"))}
-            hint="Last 30 days"
-            icon={Eye}
-            bars={daily}
-          />
-          <Stat
-            label="Calls and clicks"
-            value={num(act())}
-            delta={change(act(), act("p"))}
-            hint="Last 30 days"
-            icon={MousePointerClick}
-          />
-          <Stat label="Saved by visitors" value={num(sum("saves"))} hint="Last 30 days" icon={Heart} tone="cream" />
-          <Stat
-            label="Inquiries"
-            value={num(sum("inquiries"))}
-            hint="Read and reply"
-            icon={MessageSquare}
-            tone="dark"
-            href="/dashboard/business/inquiries/"
-          />
-        </div>
-      </div>
-      {steps.length > 0 && (
-        <div className="mt-4">
-          <Steps
-            title="Finish your listing"
-            tag={first.name}
-            side={`${steps.filter((k) => k.done).length} of ${steps.length} done`}
-            steps={steps}
-          />
+        )}
+        <Link className="btn btn-primary" href={`/dashboard/business/information/${q}`}>
+          <PenLine className="size-4" aria-hidden />
+          Edit listing
+        </Link>
+      </Hero>
+      <Figures>
+        <Stat
+          label="Profile views"
+          value={num(sum("views"))}
+          delta={change(sum("views"), sum("views", "p"))}
+          hint="last 30 days"
+          icon={Eye}
+          bars={daily}
+          href="/dashboard/business/analytics/"
+        />
+        <Stat
+          label="Calls and clicks"
+          value={num(act())}
+          delta={change(act(), act("p"))}
+          hint="last 30 days"
+          icon={MousePointerClick}
+          href="/dashboard/business/analytics/"
+        />
+        <Stat label="Saved by visitors" value={num(sum("saves"))} hint="Last 30 days" icon={Heart} />
+        <Stat
+          label="Inquiries"
+          value={num(sum("inquiries"))}
+          hint="Last 30 days"
+          icon={MessageSquare}
+          href="/dashboard/business/inquiries/"
+        />
+      </Figures>
+      {steps.some((k) => !k.done) && (
+        <div className="mt-5">
+          <Steps title="Finish your listing" steps={steps} />
         </div>
       )}
-      <div className="mt-4 grid gap-4 xl:grid-cols-3">
+      <div className="mt-5 grid gap-5 xl:grid-cols-3">
         <Card
           title="My listings"
           action={
@@ -213,7 +199,10 @@ export default async function P() {
           <ul className="divide-y divide-border">
             {reps.map(({ b, a }) => (
               <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
-                <Link className="font-semibold text-primary" href={`/dashboard/business/information/?business=${b.id}`}>
+                <Link
+                  className="font-semibold text-navy hover:text-primary"
+                  href={`/dashboard/business/information/?business=${b.id}`}
+                >
                   {b.name}
                 </Link>
                 <span className="text-sm text-muted-foreground">{num(a?.views ?? 0)} views</span>

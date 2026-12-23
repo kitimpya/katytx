@@ -81,6 +81,23 @@ const pins = await p.locator("img[src^='/map-icons/']").evaluateAll((a) => a.map
 for (const f of pins) if (!(await p.request.get(f)).ok()) bad.push(f);
 ok("every category has a map icon", pins.length === 90 && !bad.length, `${pins.length} ${bad}`);
 ok("brand is in the footer", await p.locator("footer a[href='/brand/']").isVisible());
+// Pages load before the click
+{
+  const g = await open({ viewport: { width: 1360, height: 900 } }),
+    seen = [];
+  g.on("request", (r) => r.url().includes("_rsc=") && seen.push(new URL(r.url()).pathname));
+  await g.goto(B + "/privacy-policy/");
+  await g.waitForTimeout(2500);
+  ok("footer pages wait until they are pointed at", !seen.includes("/jobs/"));
+  await g.locator("footer a[href='/jobs/']").hover();
+  await g.waitForTimeout(1200);
+  ok("pointing at a link loads its page", seen.includes("/jobs/"), seen.join());
+  await g.locator("footer a[href='/jobs/']").click();
+  const t = Date.now();
+  await g.waitForURL(/\/jobs\/$/);
+  ok("a loaded page opens at once", Date.now() - t < 400, `${Date.now() - t} ms`);
+  await g.close();
+}
 // Live Google photos
 {
   const view = async (slug) => {

@@ -1,6 +1,6 @@
 import { CalendarDays, Heart, Inbox, Star } from "lucide-react";
 import Link from "@/components/dash/link";
-import { Bad, Card, Hero, Stat } from "@/components/dash/kit";
+import { Bad, Card, Figures, Stat } from "@/components/dash/kit";
 import { requireUser } from "@/lib/auth";
 import { fmtDate, num } from "@/lib/format";
 import { named } from "@/lib/saved";
@@ -59,62 +59,46 @@ export default async function P({ searchParams }: { searchParams: Promise<{ erro
           Your password has been changed.
         </p>
       )}
-      <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
-        <Hero
-          image={
-            me.avatar ? (
-              <img src={me.avatar} alt="" className="size-full object-cover" />
-            ) : (
-              <img src="/brand/explore-katy-mark.svg" alt="" className="h-40 w-auto p-3" />
-            )
-          }
-          tags={["Member", me.email]}
-          first="Hello,"
-          second={me.name.split(" ")[0]}
-          line="Your saved places, reviews and submissions in one place."
-        >
-          <Link href="/dashboard/favorites/" className="btn bg-navy text-white hover:bg-black">
-            <Heart className="size-4" aria-hidden />
-            My favorites
-          </Link>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1>Hello, {me.name.split(" ")[0]}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Your saved places, reviews and submissions.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Link href="/submit-event/" className="btn btn-outline">
             Submit an event
           </Link>
-        </Hero>
-        <div className="grid grid-cols-2 gap-4">
-          <Stat
-            label="Saved"
-            value={num(f.count ?? 0)}
-            hint="Places and events"
-            icon={Heart}
-            href="/dashboard/favorites/"
-          />
-          <Stat
-            label="Reviews"
-            value={num(r.count ?? 0)}
-            hint="Written by you"
-            icon={Star}
-            href="/dashboard/reviews/"
-          />
-          <Stat
-            label="Submissions"
-            value={num(s.count ?? 0)}
-            hint="Reports and requests"
-            icon={Inbox}
-            tone="cream"
-            href="/dashboard/submissions/"
-          />
-          <Stat
-            label="Next event you saved"
-            value={next ? fmtDate(next.starts_at, { month: "short", day: "numeric" }) : "None"}
-            hint={next ? (next.events as unknown as { title: string }).title : "Browse the calendar"}
-            icon={CalendarDays}
-            tone="dark"
-            href={next ? `/events/${(next.events as unknown as { slug: string }).slug}/` : "/events/"}
-          />
+          <Link href="/dashboard/favorites/" className="btn btn-primary">
+            <Heart className="size-4" aria-hidden />
+            My favorites
+          </Link>
         </div>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <Figures>
+        <Stat
+          label="Saved"
+          value={num(f.count ?? 0)}
+          hint="Places and events"
+          icon={Heart}
+          href="/dashboard/favorites/"
+        />
+        <Stat label="Reviews" value={num(r.count ?? 0)} hint="Written by you" icon={Star} href="/dashboard/reviews/" />
+        <Stat
+          label="Submissions"
+          value={num(s.count ?? 0)}
+          hint="Reports and requests"
+          icon={Inbox}
+          href="/dashboard/submissions/"
+        />
+        <Stat
+          label="Next saved event"
+          value={next ? fmtDate(next.starts_at, { month: "short", day: "numeric" }) : "None"}
+          hint={next ? (next.events as unknown as { title: string }).title : "Browse the calendar"}
+          icon={CalendarDays}
+          href={next ? `/events/${(next.events as unknown as { slug: string }).slug}/` : "/events/"}
+        />
+      </Figures>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Card title="Recently viewed">
           {v.length ? (
             <ul className="divide-y divide-border">

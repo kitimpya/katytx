@@ -89,7 +89,7 @@ export function MegaMenu({ nav }: { nav: NavItem[] }) {
     <nav aria-label="Main" data-mega className="relative hidden border-t border-border lg:block">
       <ul className="wrap flex items-stretch justify-between">
         {[{ label: "Home", href: "/" } as NavItem, ...nav].map((n) => (
-          <li key={n.href + n.label} className="mega-item">
+          <li key={n.href + n.label} className="mega-item" data-preload>
             <Link
               href={n.href}
               prefetch={n.children ? undefined : null}

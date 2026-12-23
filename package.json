@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/faster-preload.mjs",
     "build": "next build",
     "start": "node scripts/start.mjs",
     "lint": "eslint src scripts tests",

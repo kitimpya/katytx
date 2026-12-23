@@ -153,7 +153,7 @@ export function ResourceTable({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody data-preload-idle="2">
             {rows.map((x) => (
               <tr key={String(x.id)} className="border-t border-border hover:bg-muted/50">
                 <td className="px-4">
@@ -166,9 +166,12 @@ export function ResourceTable({
                   />
                 </td>
                 {r.cols.map(([k], i) => (
-                  <td key={k} className="max-w-72 truncate px-3 py-2.5">
+                  <td key={k} className={`max-w-72 truncate px-3 py-3 ${i ? "text-muted-foreground" : ""}`}>
                     {i === 0 ? (
-                      <Link className="font-semibold text-primary hover:underline" href={`/admin/${resource}/${x.id}/`}>
+                      <Link
+                        className="font-semibold text-navy hover:text-primary hover:underline"
+                        href={`/admin/${resource}/${x.id}/`}
+                      >
                         {cell(x, k)}
                       </Link>
                     ) : (

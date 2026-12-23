@@ -240,82 +240,55 @@ svg.lucide {
   stroke-width: 2.6;
 }
 
-/* Dashboards: floating rounded cards on warm gray. Dialogs open outside .dash, so rules start at body. */
+/* Dashboards: black menu, white cards with a thin line on light gray. Dialogs open outside .dash, so rules start at body. */
 body:has(.dash) {
-  background: #f1efeb;
+  --border: #e4e4e8;
+  --input: #cdcdd4;
+  --muted: #f3f3f5;
+  --muted-foreground: #5b5b63;
+  background: #f7f7f9;
 }
 body:has(.dash) {
-  & :is(h1, h2, h3) {
-    font-weight: 500;
-    letter-spacing: -0.03em;
-  }
   & h1 {
-    font-size: clamp(1.75rem, 3vw, 2.25rem);
-    line-height: 1.15;
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  & h2 {
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   & .panel {
-    border-color: transparent;
-    border-radius: 1.75rem;
     box-shadow: none;
   }
   & a.panel:hover {
-    border-color: var(--color-navy);
+    border-color: #a9a9b3;
   }
   & .btn {
-    border-radius: 999px;
-    padding-inline: 1.15rem;
-  }
-  & .btn-primary {
-    background: var(--color-navy);
-  }
-  & .btn-primary:hover {
-    background: #000;
-  }
-  & .btn-outline {
-    border-color: transparent;
-    background: #fff;
-  }
-  & .panel .btn-outline,
-  & [role="dialog"] .btn-outline {
-    background: var(--muted);
-  }
-  & .btn-outline:hover {
-    background: #e6e1d8;
-  }
-  & .field {
-    border-radius: 0.95rem;
-  }
-  & .chip {
-    border-color: transparent;
-  }
-  & .panel .chip {
-    background: var(--muted);
-  }
-  & .chip:is([aria-pressed="true"], [aria-current="page"]) {
-    background: var(--color-navy);
+    min-height: 2.5rem;
   }
   & thead tr {
-    background: var(--muted);
+    background: #fafafb;
   }
   & thead th {
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
     color: var(--muted-foreground);
+    white-space: nowrap;
   }
-  & thead th:first-child {
-    border-radius: 999px 0 0 999px;
+  & tbody tr:hover {
+    background: #fafafb;
   }
-  & thead th:last-child {
-    border-radius: 0 999px 999px 0;
-  }
-  & [role="dialog"] {
-    border-radius: 1.75rem;
+}
+@media (pointer: coarse) {
+  body:has(.dash) .btn {
+    min-height: 2.75rem;
   }
 }
 @layer components {
   .icon-btn {
-    @apply grid size-10 shrink-0 place-items-center rounded-full text-navy transition-colors hover:bg-muted disabled:opacity-30;
+    @apply grid size-10 shrink-0 place-items-center rounded-lg text-navy transition-colors hover:bg-muted disabled:opacity-30;
   }
 }
 @keyframes progress {
