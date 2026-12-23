@@ -204,6 +204,7 @@
   .prose-ekt p {
     @apply my-4;
   }
+  .prose-links a,
   .prose-ekt a {
     @apply font-medium text-primary underline underline-offset-2;
   }

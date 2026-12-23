@@ -89,6 +89,12 @@ function byPattern(s: string, words: Words, put: (s: string) => string): string 
   if (m && w(m[1])) return put(`${m[2] ? "Restaurantes: " : ""}${w(m[1])} en Katy, Texas${m[3] ?? ""}`);
   m = s.match(/^(.+), (PNG|SVG) file$/);
   if (m && w(m[1])) return put(`${w(m[1])}, archivo ${m[2]}`);
+  m = s.match(/^(.+) neighborhood guide$/);
+  if (m) return put(`Guía del vecindario ${m[1]}`);
+  m = s.match(/^All businesses in (.+)$/);
+  if (m) return put(`Todos los negocios en ${m[1]}`);
+  m = s.match(/^All (.+?)( Restaurants)? in Katy, Texas$/);
+  if (m && w(m[1])) return put(`Ver todo: ${w(m[1])} en Katy, Texas`);
   m = s.match(/^Grades (.+)$/);
   if (m) return put(`Grados ${m[1]}`);
   m = s.match(/^(Neighborhoods|Parks and things to do|Businesses) near (.+)$/);

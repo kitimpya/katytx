@@ -348,7 +348,7 @@ export async function Template({ p }: { p: Page }) {
               <TileLink key={u} href={u} icon={<Icon name={i} />} title={t} />
             ))}
           </div>
-          <Section title="Neighborhoods" href="/neighborhoods/">
+          <Section title="Neighborhoods" href="/neighborhoods/" more="All Katy neighborhoods">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {h.map((x) => (
                 <HoodCard key={x.id} h={x} />

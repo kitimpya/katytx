@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { coerce } from "@/lib/admin/coerce";
 import { RESOURCES } from "@/lib/admin/resources";
+import type { LinkRules } from "@/lib/autolink";
 import { AWARD } from "@/lib/badges";
 import { katyToday, katyToIso, slugify } from "@/lib/format";
 import { businessPaths, refreshContent } from "@/lib/refresh";
@@ -233,7 +234,7 @@ export async function setSuspended(user: string, on: boolean): Promise<Result> {
 }
 export async function saveSetting(key: string, value: V): Promise<Result> {
   await requireAdmin();
-  if (!["site", "home", "social", "nav", "footer", "rules", "newsletter", "pricing"].includes(key))
+  if (!["site", "home", "social", "nav", "footer", "rules", "newsletter", "pricing", "links"].includes(key))
     return { ok: false, message: "Unknown setting." };
   const urls = [...(key === "social" ? Object.values(value) : [])].filter(Boolean) as string[];
   if (urls.some((u) => !/^https?:\/\/\S+\.\S+/.test(u)))
@@ -246,6 +247,19 @@ export async function saveSetting(key: string, value: V): Promise<Result> {
   }
   if (key === "pricing" && !Object.values(value).every((n) => typeof n === "number" && n >= 0 && n <= 10000))
     return { ok: false, message: "Prices must be numbers from 0 to 10,000." };
+  if (key === "links") {
+    const v = value as Partial<LinkRules>;
+    if (typeof v.on !== "boolean" || !Number.isInteger(v.max) || v.max! < 1 || v.max! > 20)
+      return { ok: false, message: "Links per page must be a number from 1 to 20." };
+    if (!Array.isArray(v.rules) || !Array.isArray(v.off) || v.rules.length > 200 || v.off.length > 200)
+      return { ok: false, message: "Use up to 200 words in each list." };
+    for (const r of v.rules) {
+      if (String(r.phrase ?? "").trim().length < 4)
+        return { ok: false, message: "Each word or phrase needs 4 letters or more." };
+      if (!/^\/(?:[a-z0-9-]+\/)+$/.test(r.path ?? ""))
+        return { ok: false, message: `“${r.phrase}” needs a page of this site, such as /things-to-do/parks/.` };
+    }
+  }
   const { error } = await (await userDb()).from("website_settings").upsert({ key, value, is_public: true });
   if (error) return say(error);
   if (key === "home" && Array.isArray(value.featured_businesses)) {

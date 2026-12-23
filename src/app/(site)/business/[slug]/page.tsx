@@ -11,11 +11,13 @@ import { ListingCard } from "@/components/site/cards";
 import { Icon } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
 import { PageEntity } from "@/components/site/tracker";
-import { getBusiness, getListings, getNearby, getRedirect, getSlugs, hasSubstance } from "@/lib/data";
+import { getBusiness, getBestListings, getNearby, getRedirect, getSlugs, hasSubstance } from "@/lib/data";
 import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
 import { kindOf, schemaType } from "@/lib/kinds";
+import { LinkedFaqs, LinkedText, Related } from "@/components/site/related";
+import { catName } from "@/lib/links";
 import { JsonLd, abs, fit, meta } from "@/lib/seo";
 import type { Business } from "@/lib/types";
 export const revalidate = 3600;
@@ -82,12 +84,14 @@ export default async function Page({ params }: P) {
     [near, rel] = await Promise.all([
       getNearby(b.id),
       b.categories
-        ? getListings({
-            cat: b.categories.slug,
-            sect: b.categories.section,
-            lim: 7,
-            ...(l?.latitude ? { lat: l.latitude, lng: l.longitude!, sort: "distance" } : {}),
-          })
+        ? getBestListings(
+            {
+              cat: b.categories.slug,
+              sect: b.categories.section,
+              ...(l?.latitude ? { lat: l.latitude, lng: l.longitude!, sort: "distance" } : {}),
+            },
+            7,
+          )
         : { total: 0, rows: [] },
     ]);
   const t = b.categories?.section === "restaurants" ? "restaurant" : "business",
@@ -295,7 +299,11 @@ export default async function Page({ params }: P) {
           {b.description && (
             <section className="mb-10">
               <h2 className="text-2xl font-bold">About</h2>
-              <p className="mt-3 max-w-[68ch] leading-7 whitespace-pre-line">{b.description}</p>
+              <LinkedText
+                path={`/business/${b.slug}/`}
+                className="mt-3 max-w-[68ch] leading-7 whitespace-pre-line"
+                text={b.description}
+              />
             </section>
           )}
           {b.business_services.length > 0 && (
@@ -416,7 +424,7 @@ export default async function Page({ params }: P) {
               <ReviewForm id={b.id} name={b.name} />
             </div>
           </section>
-          <Faqs items={b.faqs} />
+          <LinkedFaqs path={`/business/${b.slug}/`} items={b.faqs} />
         </div>
         <aside className="order-first space-y-5 lg:sticky lg:top-32 lg:order-none">
           <section className="panel overflow-hidden">
@@ -587,7 +595,7 @@ export default async function Page({ params }: P) {
               Report incorrect information
             </Link>
             .{" "}
-            <Link className="underline" prefetch={false} href={`/badge/?business=${b.slug}`}>
+            <Link className="underline" prefetch={false} rel="nofollow" href={`/badge/?business=${b.slug}`}>
               Get a badge for your website
             </Link>
           </p>
@@ -610,7 +618,11 @@ export default async function Page({ params }: P) {
           </Section>
         )}
         {rel.rows.filter((x) => x.id !== b.id).length > 0 && b.categories && (
-          <Section title={`More ${b.categories.name.replace(" in Katy, Texas", "")}`} href={b.categories.path}>
+          <Section
+            title={`More ${b.categories.name.replace(" in Katy, Texas", "")}`}
+            href={b.categories.path}
+            more={`All ${catName(b.categories)}`}
+          >
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {rel.rows
                 .filter((x) => x.id !== b.id)
@@ -621,6 +633,7 @@ export default async function Page({ params }: P) {
             </div>
           </Section>
         )}
+        <Related path={`/business/${b.slug}/`} zip={l?.zip_code} hood={l?.neighborhoods} cat={b.categories} />
       </div>
     </>
   );

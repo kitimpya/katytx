@@ -25,6 +25,11 @@ const NAMES: Record<string, string> = {
   linkedin: "LinkedIn",
   whatsapp: "WhatsApp",
 };
+const ALL: Record<string, string> = {
+  restaurants: "All Katy restaurants",
+  shopping: "All Katy stores",
+  directory: "All local services",
+};
 export async function Footer({ s }: { s: Settings }) {
   const [counts, total] = await Promise.all([getCounts(), getTotal()]);
   const links = s.footer.links?.length ? s.footer.links : FOOTER,
@@ -122,7 +127,7 @@ export async function Footer({ s }: { s: Settings }) {
                 ] as const
               ).map(([t, key, href, col]) => {
                 const all = cats.filter((c) => c.section === key),
-                  max = key === "directory" ? 23 : 11;
+                  max = key === "directory" ? 13 : 6;
                 return (
                   <div key={key}>
                     <h3 className="text-sm font-bold text-white">{t}</h3>
@@ -136,7 +141,7 @@ export async function Footer({ s }: { s: Settings }) {
                       ))}
                       <li>
                         <LazyLink href={href} className="inline-block py-1 font-semibold text-white hover:underline">
-                          View all
+                          {ALL[key]}
                         </LazyLink>
                       </li>
                     </ul>

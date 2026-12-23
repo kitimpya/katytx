@@ -165,7 +165,7 @@ export default async function Home() {
         <Section title="Explore the Katy map" href="/map/" more="Open full map">
           <ExploreMap className="h-[460px]" layers={false} />
         </Section>
-        <Section title="Popular things to do" href="/things-to-do/">
+        <Section title="Popular things to do" href="/things-to-do/" more="All things to do in Katy">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {att
               .filter((a) => a.featured)
@@ -178,7 +178,7 @@ export default async function Home() {
         <Section title="Upcoming events" href="/events/" more="Full calendar">
           <EventsBrowser compact events={ev.filter((e) => upcoming(e).length)} today={katyToday()} />
         </Section>
-        <Section title="Popular neighborhoods" href="/neighborhoods/">
+        <Section title="Popular neighborhoods" href="/neighborhoods/" more="All Katy neighborhoods">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {hoods
               .filter((h) => h.featured)
@@ -205,7 +205,7 @@ export default async function Home() {
           </div>
         </Section>
         {fresh.total > 0 && (
-          <Section title="New and coming soon" href="/new-businesses/">
+          <Section title="New and coming soon" href="/new-businesses/" more="All new businesses">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {fresh.rows.slice(0, 6).map((b) => (
                 <ListingCard key={b.id} b={b} />
@@ -230,7 +230,7 @@ export default async function Home() {
           </div>
         </Section>
         {arts.length > 0 && (
-          <Section title="Latest local guides" href="/guides/">
+          <Section title="Latest local guides" href="/guides/" more="All Katy guides">
             <div className="grid gap-4 md:grid-cols-3">
               {arts.map((a) => (
                 <ArticleCard key={a.id} a={a} />

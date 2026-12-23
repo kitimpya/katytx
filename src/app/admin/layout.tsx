@@ -51,6 +51,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
         i("Articles and Guides", "Newspaper", "articles", "Content"),
         i("Pages", "FileText", "pages", "Content"),
         i("Media Library", "Images", "media", "Content"),
+        i("Internal Links", "Link", "links", "Content"),
         i("Newsletter", "Mail", "newsletter", "Content"),
         i("Users", "Users", "users", "Tools"),
         i("Import and Export", "FileSpreadsheet", "import", "Tools"),

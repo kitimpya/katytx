@@ -323,6 +323,8 @@ export type Settings = {
   footer: { links: { label: string; href: string }[] | null };
   /** Postal address printed under every newsletter. */
   newsletter?: { address: string };
+  /** Automatic internal links, set on /admin/links/. */
+  links?: import("./autolink").LinkRules;
   /** Plan prices in US dollars on /advertise-with-us/. */
   pricing?: Partial<import("./pricing").Prices>;
   rules: {

@@ -80,6 +80,12 @@ export function Translator() {
           if (root instanceof Text) return text(root);
           if (!(root instanceof Element) || root.closest(SKIP)) return;
           attrs(root);
+          // Automatic links cut a sentence into parts. The word list has whole sentences, so join them again.
+          root.querySelectorAll("a[data-auto]").forEach((a) => {
+            const p = a.parentNode;
+            a.replaceWith(a.textContent ?? "");
+            p?.normalize();
+          });
           root.querySelectorAll(ATTRS.map((a) => `[${a}]`).join()).forEach(attrs);
           const it = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
           for (let n = it.nextNode(); n; n = it.nextNode()) text(n as Text);

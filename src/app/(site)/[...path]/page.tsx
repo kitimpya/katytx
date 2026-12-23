@@ -4,6 +4,9 @@ import { ArticlePage, EventPage, HoodPage, JobPage, SchoolPage, ZipPage } from "
 import { isEmpty } from "@/components/pages/lists";
 import { Template } from "@/components/pages/templates";
 import { Faqs, Html, PageHead, Section, Sources, TileLink, Empty, type Crumb } from "@/components/site/bits";
+import { LinkedFaqs, LinkedHtml, Related } from "@/components/site/related";
+import { ring } from "@/lib/autolink";
+import { catName, getLinkPages, relatedCats } from "@/lib/links";
 import { Icon } from "@/components/site/icon";
 import { ListingExplorer } from "@/components/site/listing-explorer";
 import {
@@ -36,6 +39,8 @@ type R =
   | { t: "guide"; x: T.Article }
   | { t: "job"; x: T.Job };
 const SIZE = 24;
+/** Pages with one job, where related links would only distract. */
+const UTILITY = ["legal", "contact", "claim", "add-business", "submit-event", "report", "sitemap", "home"];
 async function resolve(seg: string[]): Promise<R | null> {
   let page = 1;
   if (seg.length > 2 && seg.at(-2) === "page" && /^[1-9]\d{0,3}$/.test(seg.at(-1)!)) {
@@ -93,10 +98,6 @@ export async function generateStaticParams() {
     return [];
   }
 }
-const catName = (c: T.Category) =>
-  /Katy/.test(c.name)
-    ? c.name
-    : `${c.name}${c.section === "restaurants" && !/Restaurants|Shops|Bars|Bakeries|Desserts|Food|Late|Tea/.test(c.name) ? " Restaurants" : ""} in Katy, Texas`;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const seg = (await params).path,
     r = await resolve(seg);
@@ -218,10 +219,7 @@ export default async function Page({ params }: Props) {
         getPage(`/${c.path.split("/")[1]}/`),
       ]);
     if (page > 1 && !d.rows.length) notFound();
-    const rel = counts
-        .filter((x) => x.section === c.section && x.path !== c.path && x.n > 0)
-        .sort((a, b) => Number(b.featured) - Number(a.featured) || b.n - a.n)
-        .slice(0, 8),
+    const rel = relatedCats(counts, c, 8),
       h1 = catName(c);
     return (
       <>
@@ -269,9 +267,9 @@ export default async function Page({ params }: Props) {
           {page === 1 && (
             <>
               <div className="mt-12">
-                <Html html={c.body_html} />
+                <LinkedHtml path={path} html={c.body_html} />
               </div>
-              <Faqs items={c.faqs} />
+              <LinkedFaqs path={path} items={c.faqs} />
             </>
           )}
           <Section title="Related categories">
@@ -287,6 +285,7 @@ export default async function Page({ params }: Props) {
               ))}
             </div>
           </Section>
+          {page === 1 && <Related path={c.path} cat={c} skip={rel.map((x) => x.path)} />}
           <p className="mt-10 text-sm text-muted-foreground">
             Basic details come from OpenStreetMap contributors and business owners. Hours can change, so call first.
           </p>
@@ -301,16 +300,14 @@ export default async function Page({ params }: Props) {
     if (q) parents.push({ label: q.h1.replace(/ in Katy, Texas| of Katy, Texas|, Texas$/, ""), href: q.path });
   }
   const k = p.config as { miles?: number; minutes?: number },
-    sib = (await getPages())
-      .filter(
-        (x) =>
-          x.path !== p.path &&
-          !x.noindex &&
-          seg.length > 1 &&
-          x.path.startsWith(`/${seg[0]}/`) &&
-          x.path !== `/${seg[0]}/`,
-      )
-      .slice(0, 8);
+    sib =
+      seg.length > 1
+        ? ring(
+            (await getLinkPages()).filter((x) => x.path.startsWith(`/${seg[0]}/`) && x.path !== `/${seg[0]}/`),
+            (x) => x.path === p.path,
+            8,
+          )
+        : [];
   return (
     <>
       <JsonLd
@@ -332,10 +329,15 @@ export default async function Page({ params }: Props) {
         <Template p={p} />
         {p.body_html && (
           <div className={["article", "legal"].includes(p.template) ? "" : "mt-12"}>
-            <Html html={p.body_html} />
+            <LinkedHtml path={p.path} html={p.template === "legal" ? null : p.body_html} />
+            {p.template === "legal" && <Html html={p.body_html} />}
           </div>
         )}
-        <Faqs items={p.faqs} vars={{ miles: String(k.miles ?? ""), time: k.minutes ? duration(k.minutes) : "" }} />
+        <LinkedFaqs
+          path={p.path}
+          items={p.faqs}
+          vars={{ miles: String(k.miles ?? ""), time: k.minutes ? duration(k.minutes) : "" }}
+        />
         {sib.length > 0 && p.template !== "legal" && (
           <Section title="Keep exploring">
             <ul className="flex flex-wrap gap-2">
@@ -349,6 +351,7 @@ export default async function Page({ params }: Props) {
             </ul>
           </Section>
         )}
+        {!UTILITY.includes(p.template) && <Related path={p.path} skip={sib.map((x) => x.path)} />}
         <Sources items={p.sources} checked={p.template === "legal" || !p.sources?.length ? null : p.last_verified} />
       </div>
     </>

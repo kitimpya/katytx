@@ -3,12 +3,23 @@ import Link from "next/link";
 import { ExternalLink, MapPin, Navigation, Phone } from "lucide-react";
 import { FavoriteButton, RecordView, ShareButton } from "@/components/site/actions";
 import { ArticleCard, AttractionCard, ListingCard } from "@/components/site/cards";
+import { LinkedFaqs, LinkedHtml, Related } from "@/components/site/related";
+import { ring } from "@/lib/autolink";
 import { Faqs, Html, PageHead, Section, Sources, TileLink } from "@/components/site/bits";
 import { Icon, KIND_LABEL } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
 import { PageEntity } from "@/components/site/tracker";
 import { CATS } from "@/components/tools/events-calendar";
-import { getArticles, getAttractions, getBoundary, getHoods, getListings, getSchools, upcoming } from "@/lib/data";
+import {
+  getArticles,
+  getAttractions,
+  getBoundary,
+  getHoods,
+  getBestListings,
+  getListings,
+  getSchools,
+  upcoming,
+} from "@/lib/data";
 import { SITE } from "@/lib/env";
 import { directions, fmtDate, fmtTime, num, safeUrl, telHref, usd } from "@/lib/format";
 import { JsonLd, abs } from "@/lib/seo";
@@ -139,7 +150,7 @@ export async function AttractionPage({ a }: { a: Attraction }) {
       <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
         <div>
           <Photo x={a} alt={a.name} />
-          <Html html={a.body_html} />
+          <LinkedHtml path={`/attractions/${a.slug}/`} html={a.body_html} />
           {a.latitude && (
             <MapView
               className="mt-2 h-[380px]"
@@ -147,7 +158,7 @@ export async function AttractionPage({ a }: { a: Attraction }) {
               zoom={14}
             />
           )}
-          <Faqs items={a.faqs} />
+          <LinkedFaqs path={`/attractions/${a.slug}/`} items={a.faqs} />
         </div>
         <aside>
           <Facts
@@ -187,6 +198,7 @@ export async function AttractionPage({ a }: { a: Attraction }) {
           </Section>
         )}
         <Around name={a.name} at={a} />
+        <Related path={`/attractions/${a.slug}/`} kind="attractions" zip={a.zip_code} />
       </div>
     </>
   );
@@ -280,14 +292,14 @@ export async function EventPage({ e }: { e: EventRow }) {
       <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
         <div>
           <Photo x={e} alt={e.title} />
-          <Html html={e.body_html} />
+          <LinkedHtml path={`/events/${e.slug}/`} html={e.body_html} />
           {e.latitude && (
             <MapView
               className="mt-6 h-[340px]"
               points={[{ n: e.venue || e.title, y: e.latitude, x: e.longitude!, a: e.address, g: "Attractions" }]}
             />
           )}
-          <Faqs items={e.faqs} />
+          <LinkedFaqs path={`/events/${e.slug}/`} items={e.faqs} />
         </div>
         <aside>
           <Facts
@@ -336,14 +348,19 @@ export async function EventPage({ e }: { e: EventRow }) {
       </div>
       <div className="wrap">
         <Sources items={e.sources} checked={e.last_verified} />
+        <Related path={`/events/${e.slug}/`} kind="attractions" />
       </div>
     </>
   );
 }
 export async function SchoolPage({ s }: { s: School }) {
-  const near = (await getSchools())
-      .filter((x) => x.id !== s.id && x.level === s.level && x.zip_code === s.zip_code)
-      .slice(0, 6),
+  const all = await getSchools(),
+    same = all.filter((x) => x.level === s.level),
+    zip = same.filter((x) => x.zip_code === s.zip_code),
+    local = s.zip_code && zip.length > 1,
+    // One from the full list, so a school that is the only one of its kind or ZIP code is linked too.
+    me = (x: School) => x.id === s.id,
+    near = [...new Set([...(local ? ring(zip, me, 3) : []), ...ring(all, me, 1), ...ring(same, me, 6)])].slice(0, 6),
     lp = { elementary: "elementary", middle: "middle", high: "high-schools", private: "private", daycare: "daycare" }[
       s.level
     ],
@@ -397,14 +414,14 @@ export async function SchoolPage({ s }: { s: School }) {
       </PageHead>
       <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
         <div>
-          <Html html={s.body_html} />
+          <LinkedHtml path={`/schools/${s.slug}/`} html={s.body_html} />
           {s.latitude && (
             <MapView
               className="h-[380px]"
               points={[{ n: s.name, y: s.latitude, x: s.longitude!, a: s.address, g: "Schools" }]}
             />
           )}
-          <Faqs items={s.faqs} />
+          <LinkedFaqs path={`/schools/${s.slug}/`} items={s.faqs} />
         </div>
         <aside>
           <Facts
@@ -424,7 +441,7 @@ export async function SchoolPage({ s }: { s: School }) {
       <div className="wrap">
         <Sources items={s.sources} checked={s.last_verified} />
         {near.length > 0 && (
-          <Section title={`More in ${s.zip_code}`}>
+          <Section title="More schools">
             <div className="grid gap-3 md:grid-cols-3">
               {near.map((x) => (
                 <TileLink
@@ -439,6 +456,7 @@ export async function SchoolPage({ s }: { s: School }) {
           </Section>
         )}
         <Around name={s.name} at={s} places />
+        <Related path={`/schools/${s.slug}/`} kind="schools" zip={s.zip_code} />
       </div>
     </>
   );
@@ -464,7 +482,7 @@ async function Around({
         .sort((a, b) => far(a) - far(b))
         .slice(0, n),
     [biz, hoods, att] = await Promise.all([
-      getListings({ lat: at.latitude, lng: at.longitude, radius_mi: 2, sort: "distance", lim: 6 }),
+      getBestListings({ lat: at.latitude, lng: at.longitude, radius_mi: 2, sort: "distance" }, 6),
       getHoods(),
       places ? getAttractions() : [],
     ]),
@@ -512,7 +530,7 @@ export async function HoodPage({ h }: { h: Hood }) {
     [sch, att, biz, hoods] = await Promise.all([
       getSchools(),
       getAttractions(),
-      getListings({ lat: h.latitude!, lng: h.longitude!, radius_mi: 2.5, sort: "best", lim: 6 }),
+      getBestListings({ lat: h.latitude!, lng: h.longitude!, radius_mi: 2.5, sort: "best" }, 6),
       getHoods(),
     ]);
   const s = sch
@@ -550,7 +568,7 @@ export async function HoodPage({ h }: { h: Hood }) {
       <div className="wrap grid gap-10 pt-8 lg:grid-cols-[1fr_24rem]">
         <div>
           <Photo x={h} alt={h.name} />
-          <Html html={h.body_html} />
+          <LinkedHtml path={`/neighborhoods/${h.slug}/`} html={h.body_html} />
           {h.latitude && (
             <MapView
               className="mt-6 h-[380px]"
@@ -611,7 +629,7 @@ export async function HoodPage({ h }: { h: Hood }) {
       </div>
       <div className="wrap">
         {s.length > 0 && (
-          <Section title="Public schools nearby" href="/schools/">
+          <Section title="Public schools nearby" href="/schools/" more="All Katy schools">
             <div className="grid gap-3 md:grid-cols-3">
               {s.map((x) => (
                 <TileLink
@@ -636,7 +654,7 @@ export async function HoodPage({ h }: { h: Hood }) {
           </Section>
         )}
         {biz.rows.length > 0 && (
-          <Section title="Businesses nearby" href={`/search/?hood=${h.slug}`}>
+          <Section title="Businesses nearby" href={`/search/?hood=${h.slug}`} more={`All businesses in ${h.name}`}>
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {biz.rows.map((b) => (
                 <ListingCard key={b.id} b={{ ...b, miles: null }} />
@@ -657,7 +675,13 @@ export async function HoodPage({ h }: { h: Hood }) {
             ))}
           </div>
         </Section>
-        <Faqs items={h.faqs} />
+        <Related
+          path={`/neighborhoods/${h.slug}/`}
+          kind="area"
+          zip={h.zip_code}
+          skip={o.map((x) => `/neighborhoods/${x.slug}/`)}
+        />
+        <LinkedFaqs path={`/neighborhoods/${h.slug}/`} items={h.faqs} />
         <Sources items={h.sources} checked={h.last_verified} />
       </div>
     </>
@@ -702,7 +726,7 @@ export async function ZipPage({ z }: { z: Zip }) {
         <div>
           <MapView className="h-[440px]" shapes={shape} label={`Map of ZIP code ${z.slug}`} />
           <div className="mt-8">
-            <Html html={z.body_html} />
+            <LinkedHtml path={`/zip-codes/${z.slug}/`} html={z.body_html} />
           </div>
         </div>
         <aside>
@@ -732,7 +756,7 @@ export async function ZipPage({ z }: { z: Zip }) {
       </div>
       <div className="wrap">
         {h.length > 0 && (
-          <Section title={`Neighborhoods in ${z.slug}`} href="/neighborhoods/">
+          <Section title={`Neighborhoods in ${z.slug}`} href="/neighborhoods/" more="All Katy neighborhoods">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {h.map((x) => (
                 <TileLink key={x.id} href={`/neighborhoods/${x.slug}/`} icon={<Icon name="House" />} title={x.name} />
@@ -741,7 +765,7 @@ export async function ZipPage({ z }: { z: Zip }) {
           </Section>
         )}
         {s.length > 0 && (
-          <Section title={`Public schools in ${z.slug}`} href="/schools/">
+          <Section title={`Public schools in ${z.slug}`} href="/schools/" more="All Katy schools">
             <ul className="gap-x-8 sm:columns-2 lg:columns-3">
               {s.map((x) => (
                 <li key={x.id}>
@@ -753,14 +777,20 @@ export async function ZipPage({ z }: { z: Zip }) {
             </ul>
           </Section>
         )}
-        <Section title={`Businesses in ${z.slug}`} href={`/search/?zip=${z.slug}`} more={`See all ${biz.total}`}>
+        <Section
+          title={`Businesses in ${z.slug}`}
+          href={`/search/?zip=${z.slug}`}
+          more={`See all ${biz.total} businesses in ${z.slug}`}
+        >
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {biz.rows.map((b) => (
               <ListingCard key={b.id} b={b} />
             ))}
           </div>
         </Section>
-        <Faqs
+        <Related path={`/zip-codes/${z.slug}/`} kind="area" />
+        <LinkedFaqs
+          path={`/zip-codes/${z.slug}/`}
           items={
             z.faqs.length
               ? z.faqs
@@ -782,7 +812,7 @@ export async function ZipPage({ z }: { z: Zip }) {
   );
 }
 export async function ArticlePage({ a }: { a: Article }) {
-  const o = (await getArticles()).filter((x) => x.id !== a.id).slice(0, 3);
+  const o = ring(await getArticles(), (x) => x.id === a.id, 3);
   return (
     <>
       <JsonLd
@@ -814,8 +844,8 @@ export async function ArticlePage({ a }: { a: Article }) {
         <div className="max-w-3xl">
           <Photo x={a} alt={a.title} />
         </div>
-        <Html html={a.body_html} />
-        <Faqs items={a.faqs} />
+        <LinkedHtml path={`/guides/${a.slug}/`} html={a.body_html} />
+        <LinkedFaqs path={`/guides/${a.slug}/`} items={a.faqs} />
         <Sources items={a.sources} checked={a.last_verified} />
         {o.length > 0 && (
           <Section title="More guides">
@@ -826,6 +856,7 @@ export async function ArticlePage({ a }: { a: Article }) {
             </div>
           </Section>
         )}
+        <Related path={`/guides/${a.slug}/`} kind="guides" />
       </div>
     </>
   );

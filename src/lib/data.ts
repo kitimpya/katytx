@@ -66,6 +66,34 @@ export const getPages = cached(
     ),
   [],
 );
+/** The text of guides and pages, to find which of them talk about a place. */
+export const getBodies = cached(
+  "bodies",
+  async () => {
+    const [p, a] = await Promise.all([
+      db()
+        .from("pages")
+        .select("path,h1,body_html")
+        .eq("noindex", false)
+        .neq("template", "legal")
+        .not("body_html", "is", null),
+      db().from("articles").select("slug,title,body_html").order("published_at", { ascending: false }).limit(300),
+    ]);
+    return [
+      ...ok<{ slug: string; title: string; body_html: string | null }[]>(a, []).map((x) => ({
+        path: `/guides/${x.slug}/`,
+        title: x.title,
+        html: x.body_html ?? "",
+      })),
+      ...ok<{ path: string; h1: string; body_html: string }[]>(p, []).map((x) => ({
+        path: x.path,
+        title: x.h1,
+        html: x.body_html,
+      })),
+    ];
+  },
+  [] as { path: string; title: string; html: string }[],
+);
 export const getCategory = cached(
   "category",
   async (path: string) =>
@@ -109,6 +137,17 @@ export const getListings = cached(
   },
   { total: 0, rows: [] },
 );
+/** The same list with complete listings first, for "nearby" and "more like this" blocks. */
+export const getBestListings = async (a: SearchArgs, n: number) => {
+  const d = await getListings({ ...a, lim: 40 });
+  return {
+    total: d.total,
+    rows: [...d.rows.filter((r) => r.address || r.summary), ...d.rows.filter((r) => !r.address && !r.summary)].slice(
+      0,
+      n,
+    ),
+  };
+};
 const BUSINESS =
   "*,categories!businesses_primary_category_id_fkey(id,name,slug,path,section,icon),business_locations(*,neighborhoods(name,slug),business_hours(*)),business_categories(categories(name,path,slug)),business_images(id,url,alt,credit),business_services(id,name,description,price),reviews(id,author_name,rating,title,body,created_at,review_replies(body,created_at))";
 export const getBusiness = cached(
@@ -151,12 +190,15 @@ export const getSlugs = cached(
   [] as string[],
 );
 export const getNearby = cached(
-  "nearby",
+  "nearby-2",
   async (id: string) =>
     ok<{ id: string; slug: string; name: string; category: string | null; address: string | null; miles: number }[]>(
-      await db().rpc("nearby_businesses", { biz: id, lim: 6 }),
+      await db().rpc("nearby_businesses", { biz: id, lim: 24 }),
       [],
-    ),
+    )
+      // Listings with an address first: those are the ones people can find in Google.
+      .sort((a, b) => Number(!a.address) - Number(!b.address) || a.miles - b.miles)
+      .slice(0, 6),
   [],
 );
 export const getAttractions = cached(

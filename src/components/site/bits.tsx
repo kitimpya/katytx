@@ -63,7 +63,15 @@ export function PageHead({
 }
 export const Html = ({ html }: { html?: string | null }) =>
   html ? <div className="prose-ekt overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} /> : null;
-export function Faqs({ items, vars }: { items?: Faq[]; vars?: Record<string, string> }) {
+export function Faqs({
+  items,
+  vars,
+  link,
+}: {
+  items?: Faq[];
+  vars?: Record<string, string>;
+  link?: (s: string) => string;
+}) {
   if (!items?.length) return null;
   const f = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => vars?.[k] ?? "");
   return (
@@ -86,7 +94,11 @@ export function Faqs({ items, vars }: { items?: Faq[]; vars?: Record<string, str
               {f(x.q)}
               <ChevronRight className="size-5 shrink-0 transition-transform group-open:rotate-90" aria-hidden />
             </summary>
-            <p className="pb-5 leading-7">{f(x.a)}</p>
+            {link ? (
+              <p className="prose-links pb-5 leading-7" dangerouslySetInnerHTML={{ __html: link(f(x.a)) }} />
+            ) : (
+              <p className="pb-5 leading-7">{f(x.a)}</p>
+            )}
           </details>
         ))}
       </div>
@@ -169,7 +181,7 @@ export function Section({
             href={href}
             className="inline-flex items-center gap-1 py-1 text-sm font-semibold text-primary hover:underline"
           >
-            {more ?? "See all"}
+            {more ?? `See all: ${title}`}
             <ChevronRight className="size-4" aria-hidden />
           </Link>
         )}
