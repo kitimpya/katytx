@@ -1,6 +1,9 @@
 // Read through a variable, so the values come from the server when it starts and not from the build.
 const E = process.env;
-export const SITE = (E.NEXT_PUBLIC_SITE_URL || "https://explorekatytx.com").replace(/\/$/, "");
+// The site answers on www. Without www it does not, so links, canonicals and sitemaps must never use that form.
+export const SITE = (E.NEXT_PUBLIC_SITE_URL || "https://www.explorekatytx.com")
+  .replace(/\/$/, "")
+  .replace(/^https?:\/\/(www\.)?explorekatytx\.com$/, "https://www.explorekatytx.com");
 export const SB_URL = E.NEXT_PUBLIC_SUPABASE_URL || "";
 export const SB_KEY = E.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "";
 export const DB_CONNECTED = Boolean(SB_URL && SB_KEY);

@@ -32,7 +32,7 @@ open(A+"src/app/icon.svg","w").write(fav);open(A+"public/icon.svg","w").write(fa
 subprocess.run(["rsvg-convert","-w","180",f"{O}/explore-katy-app-icon.svg","-o",A+"src/app/apple-icon.png"])
 og=svg(f'<path fill="{CREAM}" d="M0 0h1200v630H0z"/><g transform="translate(116 66) scale(.567)">{mark(gap=CREAM,star=CREAM)+words()}</g><path fill="{RED}" d="M0 606h1200v24H0z"/>',"0 0 1200 630")
 open("og.svg","w").write(og);subprocess.run(["rsvg-convert","-w","1200","og.svg","-o",A+"public/images/share.png"])
-open(f"{O}/README.txt","w").write("Explore Katy TX brand files\n\nPNG: documents, posts and messages. SVG: print and websites.\nKaty red #FA2C34, Ink #0B0B0C, Cream #FFF9EC, Link red #CF1820.\nHow to use the logo: https://explorekatytx.com/brand/\n")
+open(f"{O}/README.txt","w").write("Explore Katy TX brand files\n\nPNG: documents, posts and messages. SVG: print and websites.\nKaty red #FA2C34, Ink #0B0B0C, Cream #FFF9EC, Link red #CF1820.\nHow to use the logo: https://www.explorekatytx.com/brand/\n")
 with zipfile.ZipFile(f"{O}/explore-katy-brand.zip","w",zipfile.ZIP_DEFLATED) as z:
     for f in sorted(os.listdir(O)):
         if not f.endswith(".zip"):z.write(f"{O}/{f}","explore-katy-brand/"+f)

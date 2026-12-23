@@ -19,7 +19,7 @@ Add these environment variables:
 
 | Name | Value |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | `https://explorekatytx.com` |
+| `NEXT_PUBLIC_SITE_URL` | `https://www.explorekatytx.com` |
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key |
 | `SUPABASE_SECRET_KEY` | Secret key |
@@ -38,7 +38,7 @@ Point `explorekatytx.com` at HCode and turn on HTTPS.
 
 ## 4. Sign-in settings in Supabase (Authentication)
 
-- **URL Configuration:** set Site URL to `https://explorekatytx.com` and add the redirect URL `https://explorekatytx.com/**`.
+- **URL Configuration:** set Site URL to `https://www.explorekatytx.com` and add the redirect URL `https://www.explorekatytx.com/**`.
 - **Email templates:** replace the link in each template:
   - Confirm sign up: `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=email&next=/dashboard/`
   - Reset password: `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password/`
@@ -75,7 +75,7 @@ The site stops at 950 photos a month. Google gives 1,000 free and charges for mo
 
 ## 7. After launch
 
-- Add the site to Google Search Console and submit `https://explorekatytx.com/sitemap.xml`.
+- Add the site to Google Search Console and submit `https://www.explorekatytx.com/sitemap.xml`.
 - Turn on daily backups in Supabase (paid plan), or export your listings to CSV each week.
 - After each push to GitHub, press **Redeploy** in HCode.
 - Run one copy of the site. With two or more, a saved change can take up to an hour to show on the others.
