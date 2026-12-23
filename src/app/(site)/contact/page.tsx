@@ -3,7 +3,7 @@ import { Band } from "@/components/site/band";
 import { ContactForm } from "@/components/site/contact-form";
 import { Icon } from "@/components/site/icon";
 import { getPage, getSettings } from "@/lib/data";
-import { meta } from "@/lib/seo";
+import { JsonLd, meta, webPage } from "@/lib/seo";
 export const revalidate = 3600;
 export async function generateMetadata() {
   const p = await getPage("/contact/");
@@ -51,6 +51,7 @@ export default async function P() {
     { contact_email: email, phone } = s.site;
   return (
     <>
+      <JsonLd data={webPage({ type: "ContactPage", name: "Contact Explore Katy TX", path: "/contact/" })} />
       <Band crumbs={[{ label: "Contact", href: "/contact/" }]}>
         <h1 className="mt-5 text-4xl font-extrabold !text-white sm:text-5xl">{p?.h1 ?? "Contact Us"}</h1>
         <p className="mx-auto mt-4 max-w-2xl text-lg leading-8">

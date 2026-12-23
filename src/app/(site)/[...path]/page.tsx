@@ -22,7 +22,7 @@ import {
   upcoming,
 } from "@/lib/data";
 import { duration } from "@/lib/format";
-import { JsonLd, itemList, meta } from "@/lib/seo";
+import { JsonLd, fit, itemList, meta, pad, webPage } from "@/lib/seo";
 import type * as T from "@/lib/types";
 import Link from "next/link";
 export const revalidate = 3600;
@@ -113,21 +113,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       });
     case "cat": {
       const n = (await getListings({ cat: r.c.slug, sect: r.c.section, lim: SIZE, off: (r.page - 1) * SIZE })).total;
-      const base = r.c.seo_title ?? `${catName(r.c).replace("Texas", "TX")}: Addresses, Hours & Map`;
+      const nm = catName(r.c).replace("Katy, Texas", "Katy, TX"),
+        pg = r.page > 1 ? ` (Page ${r.page})` : "";
       return meta({
-        title: r.page > 1 ? `${base} (Page ${r.page})` : base,
+        title: fit(
+          r.c.seo_title && r.c.seo_title + pg,
+          `${nm}: Addresses, Hours & Map${pg}`,
+          `${nm}: Hours & Map${pg}`,
+          nm + pg,
+        ),
         description:
           (r.page > 1 ? `Page ${r.page}. ` : "") +
           (r.c.meta_description ??
-            `${r.c.name.replace(" in Katy, Texas", "")} in Katy, Texas. Compare ${n} places with addresses, phone numbers, hours and a map.`),
+            `${catName(r.c)}: ${n === 1 ? "one place" : `${n} places`} on a map, with addresses, phone numbers and opening hours where we have them.`),
         path,
         noindex: !n,
       });
     }
     case "hood":
       return meta({
-        title: r.x.seo_title ?? `${r.x.name}, Katy, TX: Map, Schools & Neighborhood Guide`,
-        description: r.x.meta_description ?? r.x.summary,
+        title:
+          r.x.seo_title ??
+          fit(`${r.x.name}, Katy, TX: Map, Schools & Neighborhood Guide`, `${r.x.name}, Katy, TX: Map & Schools`),
+        description:
+          r.x.meta_description ??
+          pad(r.x.summary, `See ${r.x.name} on a map, with nearby schools, parks and businesses.`),
         path,
         image: r.x.image_url,
       });
@@ -141,17 +151,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       });
     case "school":
       return meta({
-        title: r.x.seo_title ?? `${r.x.name}, Katy, TX: Address, Grades & Phone`,
+        title:
+          r.x.seo_title ??
+          fit(
+            `${r.x.name}, Katy, TX: Address, Grades & Phone`,
+            `${r.x.name}, Katy, TX: Address & Phone`,
+            `${r.x.name}, Katy, TX`,
+            r.x.name,
+          ),
         description:
           r.x.meta_description ??
-          r.x.summary ??
-          `${r.x.name} in Katy, Texas${r.x.zip_code ? ` ${r.x.zip_code}` : ""}. See the address, map and contact details.`,
+          pad(
+            r.x.summary ?? `${r.x.name} is a school in Katy, Texas${r.x.zip_code ? ` ${r.x.zip_code}` : ""}.`,
+            `See its address, map${r.x.phone ? ", phone number" : ""} and nearby schools.`,
+          ),
         path,
       });
     case "event":
       return meta({
-        title: r.x.seo_title ?? `${r.x.title}: Date, Time & Location`,
-        description: r.x.meta_description ?? r.x.summary,
+        title: r.x.seo_title ?? fit(`${r.x.title}: Date, Time & Location`, `${r.x.title}: Date & Time`, r.x.title),
+        description: r.x.meta_description ?? pad(r.x.summary, "See the date, time, place and ticket details."),
         path,
         image: r.x.image_url,
         noindex: !upcoming(r.x, Date.now() - 90 * 864e5).length,
@@ -166,7 +185,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       });
     case "job":
       return meta({
-        title: r.x.seo_title ?? `${r.x.title} at ${r.x.employer_name}, Katy, TX`,
+        title:
+          r.x.seo_title ?? fit(`${r.x.title} at ${r.x.employer_name}, Katy, TX`, `${r.x.title}, Katy, TX`, r.x.title),
         description:
           r.x.meta_description ??
           `${r.x.title} job at ${r.x.employer_name} in Katy, Texas. See pay, hours and how to apply.`,
@@ -205,7 +225,17 @@ export default async function Page({ params }: Props) {
       h1 = catName(c);
     return (
       <>
-        <JsonLd data={itemList(d.rows.map((b) => ({ name: b.name, href: `/business/${b.slug}/` })))} />
+        <JsonLd
+          data={[
+            webPage({
+              type: "CollectionPage",
+              name: page > 1 ? `${h1}, Page ${page}` : h1,
+              path,
+              description: c.summary,
+            }),
+            itemList(d.rows.map((b) => ({ name: b.name, href: `/business/${b.slug}/` }))),
+          ]}
+        />
         <PageHead
           crumbs={[
             ...(hub && hub.path !== c.path
@@ -283,6 +313,20 @@ export default async function Page({ params }: Props) {
       .slice(0, 8);
   return (
     <>
+      <JsonLd
+        data={webPage({
+          type:
+            p.path === "/about/"
+              ? "AboutPage"
+              : /hub|list|hoods|guides|events/.test(p.template)
+                ? "CollectionPage"
+                : "WebPage",
+          name: p.h1,
+          path: p.path,
+          description: p.meta_description,
+          modified: p.updated_at,
+        })}
+      />
       <PageHead crumbs={[...parents, { label: p.h1, href: p.path }]} h1={p.h1} intro={p.intro} />
       <div className="wrap pt-8">
         <Template p={p} />

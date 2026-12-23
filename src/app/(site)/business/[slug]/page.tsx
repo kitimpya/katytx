@@ -15,7 +15,8 @@ import { getBusiness, getListings, getNearby, getRedirect, getSlugs, hasSubstanc
 import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
-import { JsonLd, abs, meta } from "@/lib/seo";
+import { kindOf, schemaType } from "@/lib/kinds";
+import { JsonLd, abs, fit, meta } from "@/lib/seo";
 import type { Business } from "@/lib/types";
 export const revalidate = 3600;
 /** With a database at hand, the build makes every listing, so the live server has little to do. */
@@ -25,40 +26,45 @@ const main = (b: Business) => b.business_locations.find((l) => l.is_primary) ?? 
 const full = (l?: Business["business_locations"][number]) =>
   l ? [l.address, `${l.city ?? "Katy"}, TX ${l.zip_code ?? ""}`.trim()].filter(Boolean).join(", ") : "Katy, Texas";
 const article = (s: string) => (/^[aeiou]/i.test(s) ? "an" : "a");
-const kind = (b: Business) => {
-  const n = b.categories?.name ?? "business";
-  const m: Record<string, string> = {
-    churches: "church",
-    hospitals: "hospital or emergency room",
-    mosques: "mosque",
-    hotels: "hotel",
-    "gas-stations": "gas station",
-    banks: "bank",
-    dentists: "dental office",
-    "coffee-shops": "coffee shop",
-    "grocery-stores": "grocery store",
-    pharmacies: "pharmacy",
-    "hair-salons": "hair salon",
-    gyms: "gym",
-    apartments: "apartment community",
-  };
-  return (
-    m[b.categories?.slug ?? ""] ??
-    (b.categories?.section === "restaurants" ? "restaurant or cafe" : `business listed under ${n}`)
-  );
-};
 const auto = (b: Business) => {
   const l = main(b),
-    k = kind(b);
+    k = kindOf(b.categories);
   return `${b.name} is ${article(k)} ${k} ${l?.address ? `at ${full(l)}` : `in the Katy, Texas ${l?.zip_code ?? ""} area`}.`;
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const b = await getBusiness((await params).slug);
   if (!b) return { title: "Business not found", robots: { index: false } };
-  const l = main(b);
+  const l = main(b),
+    k = kindOf(b.categories),
+    what = k[0].toUpperCase() + k.slice(1),
+    city = l?.city ?? "Katy",
+    street = l?.address?.replace(/,?\s+(suite|ste|unit|bldg|building|#).*$/i, ""),
+    has = [
+      b.phone && "phone number",
+      l?.business_hours.length && "opening hours",
+      l?.latitude && "map",
+      b.website && "website",
+    ].filter(Boolean) as string[],
+    see = has.length ? `See its ${has.length > 1 ? `${has.slice(0, -1).join(", ")} and ${has.at(-1)}` : has[0]}.` : "";
   return meta({
-    title: b.seo_title ?? `${b.name}${l?.address ? `, ${l.address}` : ""}, Katy, TX ${l?.zip_code ?? ""}`.trim(),
-    description: b.meta_description ?? b.summary ?? `${auto(b)} See the address, phone, hours, map and reviews.`,
+    title:
+      b.seo_title ??
+      (street
+        ? fit(
+            `${b.name}, ${street}, ${city}, TX: ${what}`,
+            `${b.name}, ${l!.address}, ${city}, TX`,
+            `${b.name}, ${street}, ${city}, TX`,
+            `${b.name}, ${street}`,
+            b.slug.length > b.name.length + 3 ? `${b.name}, ${street}` : `${b.name}, ${city}, TX`,
+          )
+        : fit(`${b.name}, Katy, TX ${l?.zip_code ?? ""}: ${what}`, `${b.name}, Katy, TX ${l?.zip_code ?? ""}`.trim())),
+    description:
+      b.meta_description ??
+      b.summary ??
+      (auto(b).length + see.length < 158
+        ? `${auto(b)} ${see}${auto(b).length + see.length < 90 ? " Compare it with similar places nearby." : ""}`
+        : auto(b)
+      ).trim(),
     path: `/business/${b.slug}/`,
     image: b.cover_url,
     noindex: !hasSubstance(b),
@@ -102,31 +108,12 @@ export default async function Page({ params }: P) {
       .map(([n, u]) => [n, safeUrl(u)] as const)
       .filter(([, u]) => u);
   const ld = {
-    "@type":
-      b.categories?.section === "restaurants"
-        ? "Restaurant"
-        : ((
-            {
-              dentists: "Dentist",
-              hotels: "Hotel",
-              gyms: "ExerciseGym",
-              hospitals: "Hospital",
-              pharmacies: "Pharmacy",
-              churches: "Church",
-              mosques: "Mosque",
-              "auto-repair": "AutoRepair",
-              "car-dealers": "AutoDealer",
-              "hair-salons": "HairSalon",
-              "nail-salons": "NailSalon",
-              plumbers: "Plumber",
-              electricians: "Electrician",
-              "gas-stations": "GasStation",
-              "grocery-stores": "GroceryStore",
-            } as Record<string, string>
-          )[b.categories?.slug ?? ""] ?? "LocalBusiness"),
+    "@type": schemaType(b.categories),
+    "@id": abs(`/business/${b.slug}/#business`),
     name: b.name,
     url: abs(`/business/${b.slug}/`),
-    ...(b.summary ? { description: b.summary } : {}),
+    description: b.summary ?? auto(b),
+    ...(l?.latitude ? { hasMap: `https://www.google.com/maps/search/?api=1&query=${l.latitude},${l.longitude}` } : {}),
     address: {
       "@type": "PostalAddress",
       ...(l?.address ? { streetAddress: l.address } : {}),

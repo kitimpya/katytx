@@ -58,10 +58,10 @@ export const getPage = cached(
   null,
 );
 export const getPages = cached(
-  "pages",
+  "pages-2",
   async () =>
-    ok<Pick<T.Page, "path" | "h1" | "template" | "noindex" | "updated_at" | "config">[]>(
-      await db().from("pages").select("path,h1,template,noindex,updated_at,config").order("path"),
+    ok<Pick<T.Page, "path" | "h1" | "meta_description" | "template" | "noindex" | "updated_at" | "config">[]>(
+      await db().from("pages").select("path,h1,meta_description,template,noindex,updated_at,config").order("path"),
       [],
     ),
   [],
@@ -296,21 +296,23 @@ export const hasSubstance = (b: {
   business_locations: { address: string | null }[];
 }) => Boolean(b.summary || b.description || b.business_locations.some((l) => l.address));
 export const getBusinessIndex = cached(
-  "biz-index",
+  "biz-index-2",
   async () => {
-    type Row = Parameters<typeof hasSubstance>[0] & { slug: string; updated_at: string };
-    const all: { slug: string; updated_at: string }[] = [];
+    type Row = Parameters<typeof hasSubstance>[0] & { slug: string; updated_at: string; cover_url: string | null };
+    const all: { slug: string; updated_at: string; cover_url: string | null }[] = [];
     for (let i = 0; ; i += 1000) {
       const rows = ok<Row[]>(
         await db()
           .from("businesses")
-          .select("slug,updated_at,summary,description,business_locations(address)")
+          .select("slug,updated_at,cover_url,summary,description,business_locations(address)")
           .eq("status", "published")
           .order("slug")
           .range(i, i + 999),
         [],
       );
-      all.push(...rows.filter(hasSubstance).map(({ slug, updated_at }) => ({ slug, updated_at })));
+      all.push(
+        ...rows.filter(hasSubstance).map(({ slug, updated_at, cover_url }) => ({ slug, updated_at, cover_url })),
+      );
       if (rows.length < 1000) return all;
     }
   },

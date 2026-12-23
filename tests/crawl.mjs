@@ -28,6 +28,16 @@ async function visit(p) {
     H = (h.match(/<h1[\s>]/g) ?? []).length,
     D = h.match(/name="description" content="(.*?)"/)?.[1];
   if (H !== 1) bad.push(`${H} h1 on ${p}`);
+  const L = [...h.replace(/<script[\s\S]*?<\/script>/g, "").matchAll(/<h([1-6])[\s>]/g)].map((m) => +m[1]);
+  for (let i = L.indexOf(1) + 1; i < L.length; i++)
+    if (L[i] > L[i - 1] + 1) {
+      bad.push(`heading jumps h${L[i - 1]} to h${L[i]} on ${p}`);
+      break;
+    }
+  const len = (s) => s.replace(/&[a-z#0-9]+;/gi, "x").length;
+  if (!noindex && T && len(T) > 70) bad.push(`title ${len(T)} characters on ${p}: ${T}`);
+  if (!noindex && D && (len(D) > 160 || len(D) < 70)) bad.push(`description ${len(D)} characters on ${p}: ${D}`);
+  if (!noindex && !h.includes("application/ld+json")) bad.push(`no structured data ${p}`);
   if (!T) bad.push(`no title ${p}`);
   if (!noindex) {
     if (!C) bad.push(`no canonical ${p}`);
@@ -49,7 +59,7 @@ async function visit(p) {
   if (/<img(?![^>]*\balt=)/.test(h)) bad.push(`image without alt ${p}`);
   for (const m of h.matchAll(/<a[^>]*?href="(\/[^"#?]*)/g)) {
     const u = m[1];
-    if (/^\/(api|_next|admin|dashboard|login|register|images|brand\/explore|map-icons)/.test(u)) continue;
+    if (/^\/(api|_next|badges|admin|dashboard|login|register|images|brand\/explore|map-icons)/.test(u)) continue;
     if (!u.endsWith("/")) bad.push(`no trailing slash ${u} on ${p}`);
     if (!seen.has(u)) {
       seen.set(u, p);

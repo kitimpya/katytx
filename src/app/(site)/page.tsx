@@ -63,12 +63,26 @@ export default async function Home() {
     <>
       <JsonLd
         data={[
-          { "@type": "WebSite", name: s.site.name, url: SITE + "/" },
           {
-            "@type": "Organization",
+            "@type": "WebSite",
+            "@id": `${SITE}/#website`,
             name: s.site.name,
             url: SITE + "/",
-            logo: `${SITE}/icon.svg`,
+            inLanguage: "en-US",
+            publisher: { "@id": `${SITE}/#organization` },
+            potentialAction: {
+              "@type": "SearchAction",
+              target: { "@type": "EntryPoint", urlTemplate: `${SITE}/search/?q={search_term_string}` },
+              "query-input": "required name=search_term_string",
+            },
+          },
+          {
+            "@type": "Organization",
+            "@id": `${SITE}/#organization`,
+            name: s.site.name,
+            url: SITE + "/",
+            logo: `${SITE}/brand/explore-katy-app-icon.png`,
+            areaServed: "Greater Katy, Texas",
             ...(s.site.contact_email ? { email: s.site.contact_email } : {}),
             sameAs: Object.values(s.social).filter((u) => safeUrl(u)),
           },

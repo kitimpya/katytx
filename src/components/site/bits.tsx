@@ -68,6 +68,16 @@ export function Faqs({ items, vars }: { items?: Faq[]; vars?: Record<string, str
   const f = (s: string) => s.replace(/\{\{(\w+)\}\}/g, (_, k) => vars?.[k] ?? "");
   return (
     <section className="mt-12 max-w-3xl">
+      <JsonLd
+        data={{
+          "@type": "FAQPage",
+          mainEntity: items.map((x) => ({
+            "@type": "Question",
+            name: f(x.q),
+            acceptedAnswer: { "@type": "Answer", text: f(x.a) },
+          })),
+        }}
+      />
       <h2 className="text-2xl font-bold">Common questions</h2>
       <div className="panel mt-4 divide-y divide-border">
         {items.map((x) => (

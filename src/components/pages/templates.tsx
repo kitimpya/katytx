@@ -293,6 +293,7 @@ export async function Template({ p }: { p: Page }) {
       const a = (await getAttractions()).find((x) => x.slug === c.attraction);
       return a ? (
         <div className="grid gap-6 lg:grid-cols-2">
+          <h2 className="sr-only">Location and details</h2>
           <AttractionCard a={a} />
           {a.latitude && (
             <MapView
@@ -394,6 +395,7 @@ export async function Template({ p }: { p: Page }) {
       const a = await getArticles();
       return a.length ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <h2 className="sr-only">All guides</h2>
           {a.map((x) => (
             <ArticleCard key={x.id} a={x} />
           ))}

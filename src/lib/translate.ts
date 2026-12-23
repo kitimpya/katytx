@@ -69,6 +69,11 @@ export function translate(text: string, words: Words): string | null {
   if (Object.hasOwn(DAYS, flat)) return put(DAYS[flat]);
   return byPattern(flat, words, put);
 }
+const NEAR: Record<string, string> = {
+  Neighborhoods: "Vecindarios",
+  "Parks and things to do": "Parques y actividades",
+  Businesses: "Negocios",
+};
 /** Repeated shapes, such as "Save Central Green Park" or "Dentists in Katy, Texas". */
 function byPattern(s: string, words: Words, put: (s: string) => string): string | null {
   const w = (x: string) => (Object.hasOwn(words, x) ? words[x] : null);
@@ -86,6 +91,10 @@ function byPattern(s: string, words: Words, put: (s: string) => string): string 
   if (m && w(m[1])) return put(`${w(m[1])}, archivo ${m[2]}`);
   m = s.match(/^Grades (.+)$/);
   if (m) return put(`Grados ${m[1]}`);
+  m = s.match(/^(Neighborhoods|Parks and things to do|Businesses) near (.+)$/);
+  if (m) return put(`${NEAR[m[1]]} cerca de ${m[2]}`);
+  m = s.match(/^(.+), ([\d.]+) miles$/);
+  if (m) return put(`${w(m[1]) ?? m[1]}, ${m[2]} millas`);
   const parts = s.split(", ");
   if (parts.length > 1 && parts.every((x) => w(x))) return put(parts.map((x) => w(x)).join(", "));
   return null;

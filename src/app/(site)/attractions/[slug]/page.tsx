@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { AttractionPage } from "@/components/pages/entities";
 import { KIND_LABEL } from "@/components/site/icon";
 import { getAttractions, getRedirect } from "@/lib/data";
-import { meta } from "@/lib/seo";
+import { fit, meta, pad } from "@/lib/seo";
 export const revalidate = 3600;
 export const generateStaticParams = async () => [] as { slug: string }[];
 type P = { params: Promise<{ slug: string }> };
@@ -12,11 +12,21 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const a = await find((await params).slug);
   return a
     ? meta({
-        title: a.seo_title ?? `${a.name}, Katy, TX: Map & Visitor Info`,
+        title:
+          a.seo_title ??
+          fit(
+            `${a.name}, Katy, TX: Map & Visitor Info`,
+            `${a.name}, Katy, TX: Map & Info`,
+            `${a.name}, Katy, TX`,
+            a.name,
+          ),
         description:
           a.meta_description ??
-          a.summary ??
-          `${a.name}: ${KIND_LABEL[a.kinds[0]]?.toLowerCase() ?? "attraction"} in Katy, Texas ${a.zip_code ?? ""}. See the location, map and visitor details.`,
+          pad(
+            a.summary ??
+              `${a.name} is ${/^[aeiou]/i.test(KIND_LABEL[a.kinds[0]] ?? "attraction") ? "an" : "a"} ${KIND_LABEL[a.kinds[0]]?.toLowerCase() ?? "attraction"} in Katy, Texas${a.zip_code ? ` ${a.zip_code}` : ""}.`,
+            `See the map, directions${a.phone ? ", phone number" : ""} and places nearby.`,
+          ),
         path: `/attractions/${a.slug}/`,
         image: a.image_url,
       })

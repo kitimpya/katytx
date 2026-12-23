@@ -76,6 +76,7 @@ export async function AttractionPage({ a }: { a: Attraction }) {
           address: postal(a),
           ...geo(a),
           ...(a.phone ? { telephone: a.phone } : {}),
+          ...(own(web) ? { sameAs: [web] } : {}),
           ...(a.is_free ? { isAccessibleForFree: true } : {}),
           ...(a.image_url ? { image: abs(a.image_url) } : {}),
         }}
@@ -185,6 +186,7 @@ export async function AttractionPage({ a }: { a: Attraction }) {
             </div>
           </Section>
         )}
+        <Around name={a.name} at={a} />
       </div>
     </>
   );
@@ -357,6 +359,9 @@ export async function SchoolPage({ s }: { s: School }) {
             ] ?? "School",
           name: s.name,
           url: abs(`/schools/${s.slug}/`),
+          ...(s.summary ? { description: s.summary } : {}),
+          ...(own(web) ? { sameAs: [web] } : {}),
+          ...(s.district ? { parentOrganization: { "@type": "EducationalOrganization", name: s.district } } : {}),
           address: postal(s),
           ...geo(s),
           ...(s.phone ? { telephone: s.phone } : {}),
@@ -433,7 +438,71 @@ export async function SchoolPage({ s }: { s: School }) {
             </div>
           </Section>
         )}
+        <Around name={s.name} at={s} places />
       </div>
+    </>
+  );
+}
+/** True for a page about the place itself, not the homepage of its school district or city. */
+const own = (u: string | null | undefined) => Boolean(u && new URL(u).pathname.length > 1);
+/** Real places close to a school or attraction, nearest first. */
+async function Around({
+  name,
+  at,
+  places,
+}: {
+  name: string;
+  at: { latitude: number | null; longitude: number | null };
+  places?: boolean;
+}) {
+  if (!at.latitude || !at.longitude) return null;
+  const far = (x: { latitude: number | null; longitude: number | null }) =>
+      x.latitude ? Math.hypot((x.latitude - at.latitude!) * 69, (x.longitude! - at.longitude!) * 60) : 99,
+    near = <T extends { latitude: number | null; longitude: number | null }>(l: T[], max: number, n: number) =>
+      l
+        .filter((x) => far(x) < max)
+        .sort((a, b) => far(a) - far(b))
+        .slice(0, n),
+    [biz, hoods, att] = await Promise.all([
+      getListings({ lat: at.latitude, lng: at.longitude, radius_mi: 2, sort: "distance", lim: 6 }),
+      getHoods(),
+      places ? getAttractions() : [],
+    ]),
+    h = near(hoods, 3, 3),
+    a = near(att, 3, 3);
+  return (
+    <>
+      {h.length > 0 && (
+        <Section title={`Neighborhoods near ${name}`}>
+          <ul className="flex flex-wrap gap-2">
+            {h.map((x) => (
+              <li key={x.id}>
+                <Link className="chip" href={`/neighborhoods/${x.slug}/`}>
+                  {x.name}, {far(x).toFixed(1)} miles
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+      {a.length > 0 && (
+        <Section title={`Parks and things to do near ${name}`}>
+          <div className="grid gap-4 md:grid-cols-3">
+            {a.map((x) => (
+              <AttractionCard key={x.id} a={x} />
+            ))}
+          </div>
+        </Section>
+      )}
+      {biz.rows.length > 0 && (
+        <Section title={`Businesses near ${name}`}>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {biz.rows.map((b) => (
+              <ListingCard key={b.id} b={b} />
+            ))}
+          </div>
+        </Section>
+      )}
     </>
   );
 }
@@ -609,6 +678,7 @@ export async function ZipPage({ z }: { z: Zip }) {
         data={{
           "@type": "Place",
           name: `ZIP code ${z.slug}, Katy, Texas`,
+          ...(z.summary ? { description: z.summary } : {}),
           url: abs(`/zip-codes/${z.slug}/`),
           address: {
             "@type": "PostalAddress",

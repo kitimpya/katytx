@@ -133,7 +133,13 @@ export async function ThingsHub() {
 }
 export async function EventsPage({ category }: { category: string | null }) {
   const ev = (await getEvents()).filter((e) => (!category || e.category === category) && upcoming(e).length);
-  return <EventsBrowser events={ev} today={katyToday()} fixed={category ?? undefined} />;
+  return (
+    <>
+      <h2 className="sr-only">Upcoming events</h2>
+      {ev.length > 0 && <JsonLd data={itemList(ev.map((e) => ({ name: e.title, href: `/events/${e.slug}/` })))} />}
+      <EventsBrowser events={ev} today={katyToday()} fixed={category ?? undefined} />
+    </>
+  );
 }
 export async function SchoolsList({ level }: { level: string }) {
   const s = (await getSchools()).filter((x) => x.level === level);
@@ -218,6 +224,7 @@ export async function HoodsPage() {
   const h = await getHoods();
   return (
     <>
+      <JsonLd data={itemList(h.map((x) => ({ name: x.name, href: `/neighborhoods/${x.slug}/` })))} />
       <MapView
         points={h
           .filter((x) => x.latitude)
@@ -230,7 +237,8 @@ export async function HoodsPage() {
             g: "Neighborhoods",
           }))}
       />
-      <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <h2 className="mt-8 text-2xl font-bold">All neighborhoods</h2>
+      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {h.map((x) => (
           <HoodCard key={x.id} h={x} />
         ))}
