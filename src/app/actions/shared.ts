@@ -1,26 +1,11 @@
 "use server";
 import { SB_URL } from "@/lib/env";
+import { EXT, magic } from "@/lib/image-type";
 import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getMe } from "@/lib/auth";
 import { allow } from "@/lib/limit";
 import { userDb } from "@/lib/supabase/server";
 import type { Result } from "@/lib/validate";
-const EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-};
-const magic = (b: Uint8Array) =>
-  b[0] === 0xff && b[1] === 0xd8
-    ? "image/jpeg"
-    : b[0] === 0x89 && b[1] === 0x50
-      ? "image/png"
-      : String.fromCharCode(...b.slice(8, 12)) === "WEBP"
-        ? "image/webp"
-        : /ftypavi/.test(String.fromCharCode(...b.slice(4, 12)))
-          ? "image/avif"
-          : null;
 /** Stores an image in the visitor's own folder. The file's real type is checked, not just its name. */
 export async function uploadImage(f: FormData): Promise<{ url: string } | { error: string }> {
   const me = await getMe();

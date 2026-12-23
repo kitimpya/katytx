@@ -69,6 +69,7 @@ export default async function L({ children }: { children: React.ReactNode }) {
         i("Newsletter", "Mail", "newsletter"),
         i("Submissions", "Inbox", "submissions", n.pending_submissions),
         i("Badges", "Award", "badges"),
+        i("Cover Photos", "ImageUp", "photos"),
         i("Download Businesses", "Download", "download"),
         i("Import and Export", "FileSpreadsheet", "import"),
         { ...i("Website Settings", "Settings", "settings"), foot: true },

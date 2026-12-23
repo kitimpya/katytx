@@ -88,6 +88,8 @@ await step("guards", async () => {
   const r = await p.request.get(BASE + "/api/admin/export/?entity=businesses");
   ok("visitor cannot export", r.status() === 403);
   const i = await p.request.post(BASE + "/api/admin/import/", { data: { step: "start" } });
+  const cv = await p.request.post(BASE + "/api/admin/covers/", { data: {} });
+  ok("visitors cannot store covers", cv.status() === 403);
   ok("visitor cannot import", i.status() === 403);
   await p.context().close();
 });
@@ -409,6 +411,42 @@ await step("admin", async () => {
   ok("import undone", await toast(p, "2 removed"));
   await go(p, "/business/csv-one-e2e/");
   ok("rolled-back listing is gone", (await p.innerText("main")).includes("could not find"));
+  await go(p, "/admin/photos/");
+  const pic = "https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/building.jpg",
+    line = (slug, img) =>
+      `Name ${slug},https://explorekatytx.com/business/${slug}/,${img},https://www.example.com/katy`;
+  await p.setInputFiles("input[type=file]", {
+    name: "covers.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      [
+        "Name,Page,Image URL,Image source",
+        line("abuelos-mexican-restaurant", pic),
+        line("1463-auto-repair-llc", pic),
+        line("3-little-pigs-ramen", '"https://mt1.google.com/vt/lyrs=s&x=1&y=2&z=18"'),
+        line("5-oclock-spot-grille", "https://raw.githubusercontent.com/github/explore/main/none.png"),
+      ].join("\n"),
+    ),
+  });
+  ok("Google pictures left out", await toast(p, "1 Google pictures left out"));
+  await p.click("button:has-text('Save 2 cover photos')", { timeout: 30000 });
+  ok("covers saved", await toast(p, "2 saved."));
+  await go(p, "/business/1463-auto-repair-llc/");
+  ok(
+    "cover shows with its credit",
+    (await p.innerText("main")).includes("Photo: example.com") &&
+      (await p
+        .locator("main figure img")
+        .first()
+        .evaluate((i) => i.decode().then(() => i.naturalWidth > 100))),
+  );
+  const blocked = await p.request.post(BASE + "/api/admin/covers/", {
+    data: { image: "https://localhost/x.png", host: "example.com", slugs: ["3-little-pigs-ramen"], replace: false },
+  });
+  ok("inside addresses are refused", blocked.status() === 422, String(blocked.status()));
+  await root.from("businesses").update({ cover_url: null }).eq("slug", "1463-auto-repair-llc");
+  const { data: cr } = await root.from("businesses").select("image_credit").eq("slug", "1463-auto-repair-llc").single();
+  ok("old credit goes with the old cover", cr.image_credit === null);
   const t = await p.request.get(BASE + "/api/admin/export/?entity=businesses");
   ok("export has every business", (await t.text()).split("\r\n").length > 1200);
   await p.goto(bizUrl);

@@ -83,6 +83,7 @@ export const NAV: NavItem[] = [
       c("Libraries", "/libraries/"),
       c("Prayer times", "/prayer-times/"),
       c("Local guides", "/guides/"),
+      c("Katy 2040 plan", "/living/katy-2040-plan/"),
     ],
   },
   {
@@ -116,6 +117,7 @@ export const INFO: Record<string, Info> = {
   "/things-to-do/": { icon: "FerrisWheel", text: "Attractions, parks and more" },
   "/events/": { icon: "CalendarDays", text: "Everything coming up" },
   "/travel/": { icon: "Plane", text: "Distances, routes and airports" },
+  "/living/katy-2040-plan/": { icon: "Landmark", text: "Roads, parks and growth" },
   "/living/": { icon: "House", text: "Schools, homes and services" },
   "/sitemap/": { icon: "LayoutGrid" },
   "/contact/": { icon: "Mail", text: "Send us a message" },

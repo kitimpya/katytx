@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { translate } from "@/lib/translate";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("server-only", () => ({}));
+import { coverRows } from "@/lib/cover-rows";
+import { fetchImage, isPublic } from "@/lib/fetch-image";
 import { autoMap, cleanRow, csvCell, ENTITIES, parseHours } from "@/lib/admin/import";
 import { cleanHtml } from "@/lib/admin/coerce";
 import { fuelCost, straightLine } from "@/lib/calc";
@@ -155,5 +158,41 @@ describe("Spanish", () => {
       const again = translate(v, w);
       expect(again === null || again === v || translate(again, w) === null || translate(again, w) === again).toBe(true);
     }
+  });
+});
+describe("cover photos", () => {
+  it("keeps real pictures, leaves out Google and social links, and groups branches", () => {
+    const row = (slug: string, image: string, source = "") => ({
+      Name: slug,
+      Page: `https://explorekatytx.com/business/${slug}/`,
+      "Image URL": image,
+      "Image source": source,
+    });
+    const { groups, out } = coverRows([
+      row("a", "https://mt1.google.com/vt/lyrs=s&x=1&y=2&z=18"),
+      row("b", "https://lh3.googleusercontent.com/p/x"),
+      row("c", "https://scontent-sea5-2.cdninstagram.com/v/x.jpg"),
+      row("d", "https://cdn.example.com/x.jpg", "https://www.shop.com/katy"),
+      row("e", "https://cdn.example.com/x.jpg", "https://www.shop.com/katy-2"),
+      row("f", "http://plain.example.com/x.jpg"),
+      row("g", ""),
+    ]);
+    expect(out).toEqual({ google: 2, social: 1, none: 2 });
+    expect(groups).toHaveLength(1);
+    expect(groups[0].host).toBe("shop.com");
+    expect(groups[0].items.map((x) => x.slug)).toEqual(["d", "e"]);
+  });
+  it("never downloads from inside addresses", async () => {
+    for (const ip of ["127.0.0.1", "10.1.2.3", "169.254.169.254", "192.168.1.1", "172.20.0.1", "100.64.1.1", "::1"])
+      expect(isPublic(ip)).toBe(false);
+    expect(isPublic("8.8.8.8")).toBe(true);
+    for (const u of [
+      "https://localhost/x",
+      "https://127.0.0.1/x",
+      "http://example.com/x",
+      "https://a.b:8443/x",
+      "https://[::1]/",
+    ])
+      await expect(fetchImage(u)).rejects.toThrow();
   });
 });
