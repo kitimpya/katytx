@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE),
     title: { default: "Explore Katy TX", template: "%s | Explore Katy TX" },
     icons: s?.site.favicon_url ? { icon: s.site.favicon_url } : undefined,
-    verification: GOOGLE_VERIFICATION ? { google: GOOGLE_VERIFICATION } : undefined,
+    verification: GOOGLE_VERIFICATION.length ? { google: GOOGLE_VERIFICATION } : undefined,
   };
 }
 export default function Root({ children }: { children: React.ReactNode }) {

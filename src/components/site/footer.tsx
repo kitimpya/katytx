@@ -167,15 +167,7 @@ export async function Footer({ s }: { s: Settings }) {
           </nav>
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
             <p>
-              © {new Date().getFullYear()} {s.site.name}. Map and basic listing data ©{" "}
-              <a className="underline" href="https://www.openstreetmap.org/copyright">
-                OpenStreetMap contributors
-              </a>{" "}
-              (ODbL) and{" "}
-              <a className="underline" href="https://docs.overturemaps.org/attribution/">
-                Overture Maps Foundation
-              </a>
-              . Boundaries and population: U.S. Census Bureau.
+              © {new Date().getFullYear()} {s.site.name}
             </p>
             {total > 0 && (
               <p className="font-semibold text-white">

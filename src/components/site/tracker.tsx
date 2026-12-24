@@ -47,7 +47,7 @@ export function Tracker({ ga, gtm }: { ga: string; gtm: string }) {
       <Script
         id="gtm"
         strategy="afterInteractive"
-      >{`window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});(function(){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=${gtm}';document.head.appendChild(s);})();`}</Script>
+      >{`window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments);};gtag('js',new Date());dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});${JSON.stringify(gtm.split(","))}.forEach(function(id){var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id='+id;document.head.appendChild(s);});`}</Script>
     );
   return allowGa && ga ? (
     <>

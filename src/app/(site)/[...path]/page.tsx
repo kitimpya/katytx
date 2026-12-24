@@ -334,6 +334,22 @@ export default async function Page({ params }: Props) {
             {p.template === "legal" && <Html html={p.body_html} />}
           </div>
         )}
+        {/* OpenStreetMap and Overture require this credit. It was moved here from the footer, so keep it. */}
+        {p.path === "/about/" && (
+          <Section title="Where our data comes from">
+            <p className="max-w-[68ch] leading-7">
+              Map and basic listing data ©{" "}
+              <a className="text-primary underline" href="https://www.openstreetmap.org/copyright">
+                OpenStreetMap contributors
+              </a>
+              , available under the Open Database License (ODbL). Some addresses, phone numbers and websites:{" "}
+              <a className="text-primary underline" href="https://docs.overturemaps.org/attribution/">
+                Overture Maps Foundation
+              </a>
+              . Boundaries and population: U.S. Census Bureau.
+            </p>
+          </Section>
+        )}
         <LinkedFaqs
           path={p.path}
           items={p.faqs}

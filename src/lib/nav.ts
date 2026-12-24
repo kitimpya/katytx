@@ -290,7 +290,7 @@ export const TILES = [
   { href: "/events/", icon: "CalendarDays", label: "Events" },
   { href: "/shopping/", icon: "ShoppingBag", label: "Shopping" },
   { href: "/travel/hotels/", icon: "Hotel", label: "Hotels" },
-  { href: "/prayer-times/", icon: "Moon", label: "Prayer Times" },
+  { href: "/restaurants/coffee-shops/", icon: "Coffee", label: "Coffee Shops" },
   { href: "/jobs/", icon: "Briefcase", label: "Jobs" },
   { href: "/directory/", icon: "Wrench", label: "Local Services" },
 ];

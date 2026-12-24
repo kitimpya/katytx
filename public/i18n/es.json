@@ -104,8 +104,6 @@
   "Report incorrect information": "Reportar información incorrecta",
   "Sitemap": "Mapa del sitio",
   "Site Map": "Mapa del sitio",
-  ". Map and basic listing data ©": ". Mapa y datos básicos de los negocios ©",
-  "(ODbL). Boundaries and population: U.S. Census Bureau.": "(ODbL). Límites y población: Oficina del Censo de EE. UU.",
   "An independent guide and business directory for Greater Katy, Texas. Not affiliated with the City of Katy.": "Una guía independiente y directorio de negocios del área de Katy, Texas. No está afiliada a la Ciudad de Katy.",
   "Texas ranch scene with longhorns, a windmill, a cowboy, rice dryers and a water tower with a star": "Escena de un rancho de Texas con longhorns, un molino, un vaquero, silos de arroz y una torre de agua con una estrella",
   "Saved": "Guardados",
@@ -1263,5 +1261,9 @@
   "All new businesses": "Todos los negocios nuevos",
   "All Katy guides": "Todas las guías de Katy",
   "See all # businesses in #": "Ver los # negocios en #",
-  "ZIP code #: map, schools and businesses": "Código postal #: mapa, escuelas y negocios"
+  "ZIP code #: map, schools and businesses": "Código postal #: mapa, escuelas y negocios",
+  "Where our data comes from": "De dónde vienen nuestros datos",
+  "Map and basic listing data ©": "Mapa y datos básicos de los negocios ©",
+  ", available under the Open Database License (ODbL). Some addresses, phone numbers and websites:": ", disponibles bajo la licencia Open Database License (ODbL). Algunas direcciones, teléfonos y sitios web:",
+  ". Boundaries and population: U.S. Census Bureau.": ". Límites y población: Oficina del Censo de EE. UU."
 }
