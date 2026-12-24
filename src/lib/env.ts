@@ -14,10 +14,7 @@ export const MAP_STYLE = process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles
 export const TZ = "America/Chicago";
 export const KATY = { lat: 29.7858, lng: -95.8245 };
 /** Search Console codes, with commas between. Google needs each one to stay for as long as that owner uses it. */
-export const GOOGLE_VERIFICATION = (
-  E.NEXT_PUBLIC_GOOGLE_VERIFICATION ||
-  "ew7m0L3FTmWXVoKYDI_bG1ZZkKI3vqsCw5szXifD3eM,h2zc3jFoJ8phdHPRz_waTZ04rujQLYWmef9Eggc_lpQ"
-)
+export const GOOGLE_VERIFICATION = (E.NEXT_PUBLIC_GOOGLE_VERIFICATION || "h2zc3jFoJ8phdHPRz_waTZ04rujQLYWmef9Eggc_lpQ")
   .split(",")
   .map((x) => x.trim())
   .filter(Boolean);
