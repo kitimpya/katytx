@@ -4,26 +4,25 @@ import * as maplibregl from "maplibre-gl";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { KATY, MAP_STYLE } from "@/lib/env";
-import { ICON_NAMES } from "./icon-data";
-import { KIND_ICON } from "./icon";
-import { type MapProps, type Pt, GROUP_COLOR, esc } from "./map-shared";
+import {
+  BIG_PIN,
+  GROUP_PIN,
+  PIN,
+  colorOf,
+  groupKey,
+  groupUrl,
+  iconOf,
+  loadIcons,
+  picture,
+  pinUrl,
+  popup,
+} from "./map-pins";
+import { type MapProps, type Pt, esc } from "./map-shared";
 export type { MapProps, Pt } from "./map-shared";
 export { GROUP_COLOR } from "./map-shared";
 const PlainMap = dynamic(() => import("./plain-map"), { ssr: false });
 maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
-const GROUP_ICON: Record<string, string> = {
-  Restaurants: "UtensilsCrossed",
-  Shopping: "Store",
-  Parks: "Trees",
-  Attractions: "FerrisWheel",
-  Schools: "GraduationCap",
-  Neighborhoods: "House",
-};
-const COLORS = ["match", ["get", "g"], ...Object.entries(GROUP_COLOR).flat(), "#17171A"] as unknown as string;
-const iconOf = (p: Pt) => {
-  const n = p.i ? (KIND_ICON[p.i] ?? p.i) : "";
-  return ICON_NAMES.includes(n) ? n : (GROUP_ICON[p.g ?? ""] ?? "MapPin");
-};
+const SLOTS = [0, 1, 2, 3, 4, 5, 6, 7];
 export default function MapCanvas({
   points,
   shapes,
@@ -61,7 +60,17 @@ export default function MapCanvas({
       const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
       m.addSource("shapes", { type: "geojson", data: empty });
       m.addSource("line", { type: "geojson", data: empty });
-      m.addSource("pts", { type: "geojson", data: empty, cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+      m.addSource("pts", {
+        type: "geojson",
+        data: empty,
+        cluster: true,
+        clusterRadius: 50,
+        clusterMaxZoom: 14,
+        // How many places of each kind a group holds, to show the icon that most of them share.
+        clusterProperties: Object.fromEntries(
+          SLOTS.map((i) => [`k${i}`, ["+", ["case", ["==", ["get", "slot"], i], 1, 0]]]),
+        ),
+      });
       m.addLayer({
         id: "fill",
         type: "fill",
@@ -96,47 +105,35 @@ export default function MapCanvas({
       });
       m.addLayer({
         id: "clusters",
-        type: "circle",
-        source: "pts",
-        filter: ["has", "point_count"],
-        paint: {
-          "circle-color": "#17171A",
-          "circle-radius": ["step", ["get", "point_count"], 16, 25, 21, 150, 28],
-          "circle-stroke-color": "#fff",
-          "circle-stroke-width": 2,
-        },
-      });
-      m.addLayer({
-        id: "count",
         type: "symbol",
         source: "pts",
         filter: ["has", "point_count"],
-        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#fff" },
+        layout: {
+          "icon-image": "",
+          "icon-anchor": "bottom",
+          "icon-allow-overlap": true,
+          "icon-ignore-placement": true,
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-size": 11,
+          "text-font": ["Noto Sans Bold"],
+          "text-offset": [1.12, -3.72],
+          "text-allow-overlap": true,
+          "text-ignore-placement": true,
+        },
+        paint: { "text-color": "#17171A" },
       });
       m.addLayer({
         id: "pt",
-        type: "circle",
-        source: "pts",
-        filter: ["!", ["has", "point_count"]],
-        paint: {
-          "circle-color": COLORS,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 11, 13, 14],
-          "circle-stroke-color": "#fff",
-          "circle-stroke-width": 2.5,
-        },
-      });
-      m.addSprite("cat", `${window.location.origin}/map-icons/sprite`);
-      m.addLayer({
-        id: "pt-icon",
         type: "symbol",
         source: "pts",
         filter: ["!", ["has", "point_count"]],
         layout: {
-          "icon-image": ["concat", "cat:", ["get", "i"]],
-          "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.7, 13, 0.9],
+          "icon-image": ["get", "pin"],
+          "icon-anchor": "bottom",
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 9, 0.85, 14, 1.1],
           "icon-allow-overlap": true,
           "icon-ignore-placement": true,
+          "symbol-z-order": "viewport-y",
         },
       });
       m.on("click", "clusters", async (e) => {
@@ -150,13 +147,10 @@ export default function MapCanvas({
       m.on("click", "pt", (e) => {
         const f = e.features?.[0];
         if (!f) return;
-        const p = f.properties,
-          c = (f.geometry as GeoJSON.Point).coordinates as [number, number];
-        new maplibregl.Popup({ offset: 16, maxWidth: "260px" })
+        const c = (f.geometry as GeoJSON.Point).coordinates as [number, number];
+        new maplibregl.Popup({ offset: [0, -PIN.h], maxWidth: "260px" })
           .setLngLat(c)
-          .setHTML(
-            `<strong style="color:#17171A;font-size:15px">${esc(p.n)}</strong><div style="color:#5C5A57;margin:2px 0">${esc(p.c || "")}</div>${p.a ? `<div>${esc(p.a)}</div>` : ""}<div style="margin-top:8px;display:flex;gap:14px;font-weight:600">${p.u ? `<a href="${esc(p.u)}" style="color:#CF1820">Details</a>` : ""}<a href="https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}" target="_blank" rel="noopener" style="color:#CF1820">Directions</a></div>`,
-          )
+          .setHTML(popup({ ...(f.properties as Pt), y: c[1], x: c[0] }, esc))
           .addTo(m);
       });
       for (const l of ["clusters", "pt"]) {
@@ -173,21 +167,55 @@ export default function MapCanvas({
   useEffect(() => {
     const m = map.current;
     if (!m || !ready) return;
-    (m.getSource("pts") as maplibregl.GeoJSONSource).setData({
-      type: "FeatureCollection",
-      features: (points ?? []).map((p) => ({
-        type: "Feature",
-        properties: { ...p, i: iconOf(p) },
-        geometry: { type: "Point", coordinates: [p.x, p.y] },
-      })),
+    let on = true;
+    const pinOf = (p: Pt) => `${iconOf(p)}|${colorOf(p.g)}`,
+      few = new Set((points ?? []).map(pinOf)).size <= SLOTS.length,
+      kinds = [...new Set((points ?? []).map(few ? pinOf : groupKey))].slice(0, SLOTS.length),
+      list = (points ?? []).map((p) => ({ ...p, pin: pinOf(p), slot: kinds.indexOf((few ? pinOf : groupKey)(p)) }));
+    // Each pin is drawn before the places are put on the map, so none shows up without its icon.
+    void loadIcons().then(async (icons) => {
+      const add = async (id: string, src: string, size: { w: number; h: number }) => {
+        if (m.hasImage(id)) return;
+        const img = await picture(src, size).catch(() => null);
+        if (img && map.current === m && !m.hasImage(id)) m.addImage(id, img, { pixelRatio: 2 });
+      };
+      await Promise.all([
+        ...kinds.map((k) => {
+          const [icon, color] = k.split("|");
+          return add(`group:${k}`, groupUrl(icons, icon, color), GROUP_PIN);
+        }),
+        ...[...new Set(list.map((p) => p.pin))].map((k) => {
+          const [icon, color] = k.split("|");
+          return add(k, pinUrl(icons, icon, color), PIN);
+        }),
+      ]);
+      if (!on || map.current !== m) return;
+      if (kinds.length)
+        m.setLayoutProperty("clusters", "icon-image", [
+          "case",
+          ...kinds.flatMap((k, i) => [
+            ["all", ...kinds.map((_, j) => [">=", ["get", `k${i}`], ["get", `k${j}`]])],
+            `group:${k}`,
+          ]),
+          `group:${kinds[0]}`,
+        ] as unknown as string);
+      (m.getSource("pts") as maplibregl.GeoJSONSource).setData({
+        type: "FeatureCollection",
+        features: list.map((p) => ({
+          type: "Feature",
+          properties: p,
+          geometry: { type: "Point", coordinates: [p.x, p.y] },
+        })),
+      });
     });
+    const stop = () => void (on = false);
     (m.getSource("shapes") as maplibregl.GeoJSONSource).setData(shapes ?? { type: "FeatureCollection", features: [] });
     (m.getSource("line") as maplibregl.GeoJSONSource).setData(
       line?.length
         ? { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } }
         : { type: "FeatureCollection", features: [] },
     );
-    if (!fit) return;
+    if (!fit) return stop;
     const b = new maplibregl.LngLatBounds();
     line?.forEach((c) => b.extend(c));
     shapes?.features.forEach((f) => {
@@ -200,13 +228,20 @@ export default function MapCanvas({
       walk((f.geometry as GeoJSON.Polygon).coordinates);
     });
     if (b.isEmpty()) points?.forEach((p) => b.extend([p.x, p.y]));
-    if (!b.isEmpty()) m.fitBounds(b, { padding: 44, maxZoom: 15, duration: 0 });
+    if (!b.isEmpty())
+      m.fitBounds(b, { padding: { top: 64, bottom: 36, left: 40, right: 48 }, maxZoom: 15, duration: 0 });
+    return stop;
   }, [points, shapes, line, fit, ready]);
   useEffect(() => {
     const m = map.current;
     marker.current?.remove();
     if (m && ready && pin) {
-      marker.current = new maplibregl.Marker({ color: "#FA2C34" }).setLngLat([pin.lng, pin.lat]).addTo(m);
+      const img = document.createElement("img");
+      img.alt = "";
+      img.width = BIG_PIN.w;
+      img.height = BIG_PIN.h;
+      void loadIcons().then((icons) => (img.src = pinUrl(icons, "MapPin", "#FA2C34", BIG_PIN)));
+      marker.current = new maplibregl.Marker({ element: img, anchor: "bottom" }).setLngLat([pin.lng, pin.lat]).addTo(m);
       m.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(m.getZoom(), 12) });
     }
   }, [pin, ready]);

@@ -169,22 +169,6 @@ export const getBusiness = cached(
   },
   null,
 );
-/** Every listing with the same name, for chains with more than one place. */
-export const getSameName = cached(
-  "same-name",
-  async (name: string) =>
-    ok<{ slug: string; name: string; business_locations: { address: string | null }[] }[]>(
-      await db()
-        .from("businesses")
-        .select("slug,name,business_locations(address)")
-        .eq("status", "published")
-        .eq("name", name)
-        .order("slug")
-        .limit(30),
-      [],
-    ).map((x) => ({ slug: x.slug, name: x.name, address: x.business_locations[0]?.address ?? null })),
-  [] as { slug: string; name: string; address: string | null }[],
-);
 export const getSlugs = cached(
   "slugs",
   async () => {
@@ -205,18 +189,91 @@ export const getSlugs = cached(
   },
   [] as string[],
 );
-export const getNearby = cached(
-  "nearby-2",
-  async (id: string) =>
-    ok<{ id: string; slug: string; name: string; category: string | null; address: string | null; miles: number }[]>(
-      await db().rpc("nearby_businesses", { biz: id, lim: 24 }),
-      [],
-    )
-      // Listings with an address first: those are the ones people can find in Google.
-      .sort((a, b) => Number(!a.address) - Number(!b.address) || a.miles - b.miles)
-      .slice(0, 6),
-  [],
+export type Spot = {
+  slug: string;
+  name: string;
+  category: string | null;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+};
+const getSpots = cached(
+  "spots",
+  async () => {
+    type Row = {
+      slug: string;
+      name: string;
+      categories: { name: string } | null;
+      business_locations: {
+        address: string | null;
+        latitude: number | null;
+        longitude: number | null;
+        is_primary: boolean;
+      }[];
+    };
+    const all: Spot[] = [];
+    for (let i = 0; ; i += 1000) {
+      const rows = ok<Row[]>(
+        await db()
+          .from("businesses")
+          .select(
+            "slug,name,categories!businesses_primary_category_id_fkey(name),business_locations(address,latitude,longitude,is_primary)",
+          )
+          .eq("status", "published")
+          .neq("opening_status", "closed")
+          .order("slug")
+          .range(i, i + 999),
+        [],
+      );
+      for (const r of rows) {
+        const l = r.business_locations.find((x) => x.is_primary) ?? r.business_locations[0];
+        all.push({
+          slug: r.slug,
+          name: r.name,
+          category: r.categories?.name ?? null,
+          address: l?.address ?? null,
+          lat: l?.latitude ?? null,
+          lng: l?.longitude ?? null,
+        });
+      }
+      if (rows.length < 1000) return all;
+    }
+  },
+  [] as Spot[],
 );
+/** Kept in memory for a minute, so a visit by a search engine does not read the whole list for each page. */
+let spots: { at: number; list: Promise<Spot[]> } | null = null;
+const spotList = () => {
+  if (!spots || Date.now() - spots.at > 60e3) {
+    const list = getSpots();
+    spots = { at: Date.now(), list };
+    list.catch(() => (spots = null));
+  }
+  return spots.list;
+};
+export const milesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const r = Math.PI / 180,
+    x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r),
+    y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * 3958.8;
+};
+/** What is around one listing, and other places with the same name. One shared list answers this for every page. */
+export async function getAround(slug: string, name: string, at: { lat: number; lng: number } | null) {
+  const all = await spotList(),
+    near = at
+      ? all
+          .filter((x) => x.slug !== slug && x.lat != null)
+          .map((x) => ({ ...x, miles: milesBetween(at, { lat: x.lat!, lng: x.lng! }) }))
+          .filter((x) => x.miles <= 3.1)
+          .sort((a, b) => a.miles - b.miles)
+          .slice(0, 24)
+          // Listings with an address first: those are the ones people can find in Google.
+          .sort((a, b) => Number(!a.address) - Number(!b.address) || a.miles - b.miles)
+          .slice(0, 6)
+          .map((x) => ({ ...x, miles: Math.round(x.miles * 10) / 10 }))
+      : [];
+  return { near, same: all.filter((x) => x.name === name && x.slug !== slug && x.address) };
+}
 export const getAttractions = cached(
   "attractions",
   async () =>

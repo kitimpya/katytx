@@ -196,18 +196,30 @@ async function topic(kind: string, self: string, n: number): Promise<L[]> {
     n,
   );
 }
+/** For each address, the guides and pages whose text links to it. Worked out once and kept until a text or a rule changes. */
+let known: { sign: string; map: Map<string, L[]> } | null = null;
+const getMentions = cache(async () => {
+  const [bodies, targets, rules] = await Promise.all([getBodies(), getTargets(), getRules()]),
+    sign = `${JSON.stringify(rules)}|${targets.length}|${bodies.length}|${bodies.reduce((s, b) => s + b.html.length, 0)}`;
+  if (known?.sign === sign) return known.map;
+  const link = await getLinker(),
+    map = new Map<string, L[]>();
+  for (const b of bodies)
+    for (const [, href] of new Set(
+      [
+        ...link(b.path, 99)
+          .html(b.html)
+          .matchAll(/href="(\/[^"#?]*)/g),
+      ].map((m) => m[1]),
+    ).entries())
+      if (href !== b.path) map.set(href, [...(map.get(href) ?? []), { href: b.path, label: b.title }]);
+  known = { sign, map };
+  return map;
+});
 /** Guides and pages whose text talks about this page, so a link goes both ways. */
 async function mentions(self: string, n: number): Promise<L[]> {
   if (!(await getRules()).on) return [];
-  const [bodies, link] = await Promise.all([getBodies(), getLinker()]);
-  return bodies
-    .filter(
-      (b) =>
-        b.path !== self &&
-        (b.html.includes(`href="${self}`) || link(b.path, 99).html(b.html).includes(`href="${self}"`)),
-    )
-    .slice(0, n)
-    .map((b) => ({ href: b.path, label: b.title }));
+  return (await getMentions()).get(self)?.slice(0, n) ?? [];
 }
 type Ctx = {
   path: string;

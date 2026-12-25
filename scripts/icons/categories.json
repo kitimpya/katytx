@@ -45,7 +45,36 @@
     "temples": "HandsFolded",
     "tire-shops": "Tire",
     "urgent-care": "HeartPulse",
-    "veterinarians": "PawPrint"
+    "veterinarians": "PawPrint",
+    "garage-doors": "Warehouse",
+    "locksmiths": "KeyRound",
+    "pest-control": "Bug",
+    "appliance-repair": "Refrigerator",
+    "handyman": "PaintRoller",
+    "tree-service": "TreePine",
+    "auto-glass-tint": "CarFront",
+    "rv-dealers": "Caravan",
+    "pediatric-dentists": "Tooth",
+    "pediatricians": "Baby",
+    "chiropractors": "Bone",
+    "physical-therapy": "Activity",
+    "foot-doctors": "Footprints",
+    "counseling": "Brain",
+    "imaging-labs": "Microscope",
+    "senior-living": "HeartHandshake",
+    "martial-arts": "Trophy",
+    "swim-gymnastics": "WavesLadder",
+    "driving-schools": "Car",
+    "preschools": "ToyBrick",
+    "pet-boarding": "Dog",
+    "staffing-agencies": "Briefcase",
+    "party-rentals": "PartyPopper",
+    "brows-lashes-waxing": "Eye",
+    "skin-care-med-spas": "Sparkles",
+    "hair-braiding": "Hairdryer",
+    "tanning-salons": "Sparkles",
+    "tattoos": "Pencil",
+    "oil-change": "Droplets"
   },
   "restaurants": {
     "american": "HotDog",
@@ -75,7 +104,8 @@
     "steakhouses": "Beef",
     "sushi": "SushiChopsticks",
     "thai": "MortarPestle",
-    "vietnamese": "Soup"
+    "vietnamese": "Soup",
+    "latin": "CookingPot"
   },
   "shopping": {
     "auto-parts": "CarBattery",
@@ -93,6 +123,7 @@
     "malls": "Handbag",
     "other-stores": "Tag",
     "pet-stores": "Bone",
-    "sporting-goods": "Bike"
+    "sporting-goods": "Bike",
+    "thrift-stores": "Tag"
   }
 }

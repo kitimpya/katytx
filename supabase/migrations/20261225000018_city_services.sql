@@ -1150,3 +1150,6 @@ update public.attractions t set kinds = t.kinds || k.key from q, jsonb_each(d->'
 update public.pages t set faqs = t.faqs || (select coalesce(jsonb_agg(f), '[]') from jsonb_array_elements(a.value) f where not exists (select 1 from jsonb_array_elements(t.faqs) o where o->>'q' = f->>'q'))
   from q, jsonb_each(q.d->'add') a where t.path = a.key;
 drop table q;
+-- Clearer icons for the newer categories. An icon that an administrator chose is kept.
+update public.categories c set icon = v.icon from (values ('pest-control', 'Shield', 'Bug'), ('appliance-repair', 'Wrench', 'Refrigerator'), ('handyman', 'Hammer', 'PaintRoller'), ('rv-dealers', 'Truck', 'Caravan'), ('foot-doctors', 'Stethoscope', 'Footprints'), ('counseling', 'Heart', 'Brain'), ('imaging-labs', 'ScanFace', 'Microscope'), ('senior-living', 'Users', 'HeartHandshake'), ('physical-therapy', 'HeartPulse', 'Activity'), ('chiropractors', 'HeartPulse', 'Bone')) v(slug, old, icon)
+  where c.section = 'directory' and c.slug = v.slug and c.icon = v.old;

@@ -272,6 +272,7 @@ export function ListingExplorer({ initial, base, path, page = 1, hoods = [], sta
           </Empty>
         ) : view === "map" ? (
           <MapView
+            now
             className="h-[560px]"
             points={data.rows
               .filter((r) => r.latitude)

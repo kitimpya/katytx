@@ -11,7 +11,7 @@ import { ListingCard } from "@/components/site/cards";
 import { Icon } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
 import { PageEntity } from "@/components/site/tracker";
-import { getBusiness, getSameName, getBestListings, getNearby, getRedirect, getSlugs, hasSubstance } from "@/lib/data";
+import { getAround, getBusiness, getListings, getRedirect, getSlugs, hasSubstance, milesBetween } from "@/lib/data";
 import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
@@ -122,22 +122,21 @@ export default async function Page({ params }: P) {
     notFound();
   }
   const l = main(b),
-    [same, near, rel] = await Promise.all([
-      getSameName(b.name),
-      getNearby(b.id),
-      b.categories
-        ? getBestListings(
-            {
-              cat: b.categories.slug,
-              sect: b.categories.section,
-              ...(l?.latitude ? { lat: l.latitude, lng: l.longitude!, sort: "distance" } : {}),
-            },
-            7,
-          )
-        : { total: 0, rows: [] },
-    ]);
-  const others = same.filter((x) => x.slug !== b.slug && x.address),
-    asks = questions(b, others, near);
+    at = l?.latitude ? { lat: l.latitude, lng: l.longitude! } : null,
+    [{ near, same: others }, kin] = await Promise.all([
+      getAround(b.slug, b.name, at),
+      // The same list for every page of a category, put in order of distance here.
+      b.categories ? getListings({ cat: b.categories.slug, sect: b.categories.section, lim: 100 }) : { rows: [] },
+    ]),
+    rel = kin.rows
+      .filter((x) => x.id !== b.id && (x.address || x.summary))
+      .map((x) => ({
+        ...x,
+        miles: at && x.latitude ? milesBetween(at, { lat: x.latitude, lng: x.longitude! }) : null,
+      }))
+      .sort((x, y) => (at ? (x.miles ?? 99) - (y.miles ?? 99) : 0))
+      .slice(0, 6);
+  const asks = questions(b, others, near);
   const t = b.categories?.section === "restaurants" ? "restaurant" : "business",
     web = safeUrl(b.website),
     book = safeUrl(b.booking_url),
@@ -700,7 +699,7 @@ export default async function Page({ params }: P) {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {near.map((n) => (
                 <TileLink
-                  key={n.id}
+                  key={n.slug}
                   href={`/business/${n.slug}/`}
                   icon={<Icon name="MapPin" />}
                   title={n.name}
@@ -710,19 +709,16 @@ export default async function Page({ params }: P) {
             </div>
           </Section>
         )}
-        {rel.rows.filter((x) => x.id !== b.id).length > 0 && b.categories && (
+        {rel.length > 0 && b.categories && (
           <Section
             title={`More ${b.categories.name.replace(" in Katy, Texas", "")}`}
             href={b.categories.path}
             more={`All ${catName(b.categories)}`}
           >
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {rel.rows
-                .filter((x) => x.id !== b.id)
-                .slice(0, 6)
-                .map((x) => (
-                  <ListingCard key={x.id} b={x} />
-                ))}
+              {rel.map((x) => (
+                <ListingCard key={x.id} b={x} />
+              ))}
             </div>
           </Section>
         )}

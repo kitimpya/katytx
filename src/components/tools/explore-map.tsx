@@ -82,7 +82,7 @@ export function ExploreMap({
         {err
           ? "Places could not be loaded. Refresh to try again."
           : all
-            ? `${pts.length.toLocaleString("en-US")} places shown. Zoom in or tap a circle to open it.`
+            ? `${pts.length.toLocaleString("en-US")} places shown. Zoom in or tap a pin to open it.`
             : "Loading places…"}
       </p>
     </div>

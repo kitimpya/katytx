@@ -27,10 +27,14 @@ function onFirstUse(run: () => void) {
   return stop;
 }
 
-/** The map library is large, so it loads only when the visitor starts using the page and the map is near the screen. */
-export function MapView({ className = "h-[420px]", ...props }: MapProps & { className?: string }) {
+/** The map library is large, so it loads only when the visitor starts using the page and the map is near the screen. "now" is for a map that the visitor has just asked for. */
+export function MapView({
+  className = "h-[420px]",
+  now = false,
+  ...props
+}: MapProps & { className?: string; now?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
-  const [on, setOn] = useState(false);
+  const [on, setOn] = useState(now);
   useEffect(() => {
     let observer: IntersectionObserver | undefined;
     const stop = onFirstUse(() => {
