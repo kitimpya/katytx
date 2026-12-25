@@ -1,34 +1,62 @@
 import Link from "next/link";
-import { BadgeCheck, ChevronRight, Star } from "lucide-react";
+import { BadgeCheck, ChevronRight, House, Star } from "lucide-react";
 import { fmtDate, host, safeUrl } from "@/lib/format";
 import { JsonLd, abs } from "@/lib/seo";
 import type { Faq, Source } from "@/lib/types";
 export type Crumb = { label: string; href: string };
-export function Crumbs({ items }: { items: Crumb[] }) {
+/** The path to this page, in one rounded bar. A phone shows home, the page above and this page, on one line. */
+export function Crumbs({ items, dark }: { items: Crumb[]; dark?: boolean }) {
+  const all = [{ label: "Home", href: "/" }, ...items];
   return (
     <>
-      <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-          {[{ label: "Home", href: "/" }, ...items].map((c, i, a) => (
-            <li key={c.href} className="flex items-center gap-1">
-              {i > 0 && <ChevronRight className="size-3.5" aria-hidden />}
-              {i < a.length - 1 ? (
-                <Link href={c.href} className="py-1 hover:text-primary hover:underline">
-                  {c.label}
-                </Link>
-              ) : (
-                <span aria-current="page" className="py-1">
-                  {c.label}
-                </span>
-              )}
-            </li>
-          ))}
+      <nav aria-label="Breadcrumb" className="flex">
+        <ol
+          className={`inline-flex max-w-full items-center rounded-full border p-1 text-sm ${
+            dark ? "mx-auto border-white/20 bg-white/10 text-white" : "border-border bg-background text-[#45433F]"
+          }`}
+        >
+          {all.map((c, i) => {
+            const last = i === all.length - 1;
+            return (
+              <li
+                key={c.href}
+                className={`items-center ${i && i < all.length - 2 ? "hidden shrink-0 sm:flex" : "flex"} ${i ? "min-w-0" : "shrink-0"}`}
+              >
+                {i > 0 && (
+                  <ChevronRight
+                    className={`size-4 shrink-0 ${dark ? "text-white/60" : "text-primary/60"}`}
+                    aria-hidden
+                  />
+                )}
+                {last ? (
+                  <span
+                    aria-current="page"
+                    className={`truncate rounded-full px-3 py-1.5 font-semibold ${
+                      dark ? "bg-white text-navy" : "bg-accent text-navy"
+                    }`}
+                  >
+                    {c.label}
+                  </span>
+                ) : (
+                  <Link
+                    href={c.href}
+                    className={`flex min-w-0 items-center gap-1.5 rounded-full py-1.5 font-medium whitespace-nowrap transition-colors ${
+                      i ? "px-2 sm:px-3" : "px-3"
+                    } ${dark ? "hover:bg-white/15" : "hover:bg-accent hover:text-primary"}`}
+                  >
+                    {i === 0 && <House className={`size-4 ${dark ? "" : "text-primary"}`} aria-hidden />}
+                    <span className={i === 0 ? "sr-only sm:not-sr-only" : "truncate"}>{c.label}</span>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </nav>
       <JsonLd
         data={{
           "@type": "BreadcrumbList",
-          itemListElement: [{ label: "Home", href: "/" }, ...items].map((c, i) => ({
+          itemListElement: all.map((c, i) => ({
             "@type": "ListItem",
             position: i + 1,
             name: c.label,
