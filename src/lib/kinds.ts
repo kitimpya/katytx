@@ -46,6 +46,11 @@ const K: Record<string, [string, string?]> = {
   "tire-shops": ["tire shop", "TireShop"],
   "urgent-care": ["urgent care clinic", "MedicalClinic"],
   veterinarians: ["veterinary clinic", "VeterinaryCare"],
+  "brows-lashes-waxing": ["brow, lash and waxing studio", "BeautySalon"],
+  "skin-care-med-spas": ["skin care studio or medical spa", "HealthAndBeautyBusiness"],
+  "hair-braiding": ["hair braiding and natural hair salon", "HairSalon"],
+  "tanning-salons": ["tanning salon", "HealthAndBeautyBusiness"],
+  tattoos: ["tattoo and piercing studio", "TattooParlor"],
   "appliance-repair": ["appliance repair company"],
   "auto-glass-tint": ["auto glass, tint and detailing shop", "AutoRepair"],
   chiropractors: ["chiropractic office", "MedicalClinic"],
@@ -120,3 +125,61 @@ export const kindOf = (c: C) =>
 export const schemaType = (c: C) =>
   K[c?.slug ?? ""]?.[1] ??
   (c?.section === "restaurants" ? "Restaurant" : c?.section === "shopping" ? "Store" : "LocalBusiness");
+
+/** What is usual for this kind of place. Never for places where a wrong guess could hurt someone, or where hours differ too much. */
+const USUAL: [string, string][] = [
+  [
+    "dentists orthodontists pediatric-dentists",
+    "Many dental offices open on weekdays from about 8 a.m. to 5 p.m. Some close at noon on Friday or open on Saturday morning.",
+  ],
+  [
+    "doctors dermatologists pediatricians foot-doctors imaging-labs physical-therapy chiropractors counseling",
+    "Many medical offices see patients on weekdays from about 8 a.m. to 5 p.m., often by appointment.",
+  ],
+  ["opticians", "Many eye care offices open on weekdays from about 9 a.m. to 6 p.m., and some open on Saturday."],
+  [
+    "veterinarians",
+    "Many animal clinics open on weekdays from about 8 a.m. to 6 p.m., and some open on Saturday morning.",
+  ],
+  [
+    "plumbers electricians hvac roofers garage-doors locksmiths pest-control appliance-repair handyman tree-service landscaping pool-services movers cleaning",
+    "Many service companies answer the phone on weekdays from about 8 a.m. to 5 p.m. Some take emergency calls at any hour.",
+  ],
+  [
+    "auto-repair tire-shops auto-glass-tint",
+    "Many repair shops open on weekdays from about 8 a.m. to 6 p.m., and some open on Saturday.",
+  ],
+  ["car-dealers rv-dealers", "Many dealers open from Monday to Saturday. Texas dealers close on Saturday or Sunday."],
+  [
+    "lawyers financial-services insurance staffing-agencies real-estate-agents",
+    "Many offices open on weekdays from about 9 a.m. to 5 p.m. Others see people by appointment only.",
+  ],
+  ["banks", "Many bank lobbies open on weekdays from about 9 a.m. to 5 p.m. Some open on Saturday morning."],
+  [
+    "hair-salons barbers nail-salons spas brows-lashes-waxing skin-care-med-spas hair-braiding tanning-salons",
+    "Many salons open from about 9 or 10 a.m. to 7 p.m. Some close on Sunday or Monday.",
+  ],
+  ["preschools", "Many child care centers open on weekdays from about 6:30 a.m. to 6 p.m."],
+  [
+    "lessons martial-arts swim-gymnastics driving-schools",
+    "Classes for children are often after school on weekdays and on Saturday. Ask for the class times.",
+  ],
+  ["liquor-stores", "Texas liquor stores may sell from 10 a.m. to 9 p.m., Monday to Saturday. They close on Sunday."],
+  [
+    "florists printing thrift-stores",
+    "Many shops like this open from about 9 or 10 a.m. to 5 or 6 p.m., Monday to Saturday.",
+  ],
+  [
+    "breakfast bakeries coffee-shops",
+    "Many places like this open early, at about 6 or 7 a.m., and some close in the afternoon.",
+  ],
+  ["tattoos", "Many tattoo studios open from about noon to 8 or 9 p.m. Some work by appointment only."],
+  ["bars", "Many bars open in the afternoon. In Texas, last call is at midnight or 2 a.m."],
+];
+export const usualHours = (c: C) =>
+  USUAL.find(([k]) => k.split(" ").includes(c?.slug ?? ""))?.[1] ??
+  (c?.section === "restaurants"
+    ? "Many Katy restaurants open at about 11 a.m. and close at about 9 or 10 p.m. Some close for one day a week."
+    : c?.section === "shopping"
+      ? "Many Katy stores open from about 10 a.m. to 8 or 9 p.m., with shorter hours on Sunday."
+      : null);

@@ -15,7 +15,7 @@ import { getBusiness, getSameName, getBestListings, getNearby, getRedirect, getS
 import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
-import { kindOf, schemaType } from "@/lib/kinds";
+import { kindOf, schemaType, usualHours } from "@/lib/kinds";
 import { LinkedFaqs, LinkedText, Related } from "@/components/site/related";
 import { catName } from "@/lib/links";
 import { JsonLd, abs, fit, meta } from "@/lib/seo";
@@ -537,7 +537,27 @@ export default async function Page({ params }: P) {
                   </tbody>
                 </table>
               ) : (
-                <p className="text-sm">We do not have confirmed hours. Call before you visit.</p>
+                <div className="text-sm leading-6">
+                  <p className="font-semibold">We do not have confirmed hours for this place.</p>
+                  {usualHours(b.categories) && (
+                    <p className="mt-2 rounded-lg bg-muted p-3">
+                      <span className="font-semibold">General guide: </span>
+                      {usualHours(b.categories)}
+                    </p>
+                  )}
+                  <p className="mt-2">
+                    {b.phone ? `Call ${b.phone} to confirm before you visit.` : "Check before you visit."}
+                  </p>
+                  {!b.claimed && (
+                    <Link
+                      className="btn btn-outline mt-3 w-full"
+                      prefetch={false}
+                      href={`/dashboard/claim/?business=${b.id}`}
+                    >
+                      Your business? Add your hours free
+                    </Link>
+                  )}
+                </div>
               )}
               {h.filter((x) => x.date && x.date >= today).length > 0 && (
                 <>

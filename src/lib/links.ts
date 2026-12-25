@@ -117,7 +117,7 @@ const KIN = [
   "chiropractors physical-therapy foot-doctors doctors counseling senior-living",
   "auto-repair auto-glass-tint tire-shops rv-dealers car-washes car-dealers car-rentals gas-stations auto-parts",
   "plumbers electricians hvac roofers garage-doors locksmiths pest-control appliance-repair handyman landscaping tree-service pool-services cleaning movers storage home-improvement furniture",
-  "hair-salons barbers nail-salons spas beauty-supply gyms",
+  "hair-salons barbers hair-braiding nail-salons brows-lashes-waxing skin-care-med-spas spas tanning-salons tattoos beauty-supply gyms",
   "martial-arts swim-gymnastics gyms lessons preschools driving-schools",
   "banks insurance financial-services lawyers real-estate-agents apartments",
   "churches mosques temples",

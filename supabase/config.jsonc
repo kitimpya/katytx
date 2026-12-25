@@ -87,6 +87,9 @@
         "./migrations/20261225000015_questions.sql",
         "./migrations/20261225000016_search_topics.sql",
         "./seed/open-places.sql",
+        "./migrations/20261225000017_beauty.sql",
+        "./seed/beauty-places.sql",
+        "./seed/hours.sql",
       ],
     },
 
