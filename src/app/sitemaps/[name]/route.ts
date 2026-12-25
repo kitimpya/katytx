@@ -42,7 +42,7 @@ const src: Record<string, () => Promise<U[]>> = {
   places: async () => [
     ...(await getHoods()).map((x) => ({ p: `/neighborhoods/${x.slug}/`, m: x.updated_at })),
     ...(await getZips()).map((x) => ({ p: `/zip-codes/${x.slug}/`, m: x.updated_at })),
-    ...(await getAttractions()).map((x) => ({ p: `/attractions/${x.slug}/`, m: x.updated_at, i: x.image_url })),
+    ...(await withoutGuide()).map((x) => ({ p: `/attractions/${x.slug}/`, m: x.updated_at, i: x.image_url })),
   ],
   schools: async () => (await getSchools()).map((x) => ({ p: `/schools/${x.slug}/`, m: x.updated_at })),
   content: async () => [
@@ -51,6 +51,11 @@ const src: Record<string, () => Promise<U[]>> = {
     ...(await getJobs()).map((x) => ({ p: `/jobs/${x.slug}/`, m: x.posted_at })),
   ],
 };
+/** Some attractions have a page of their own under /things-to-do/. Google should see only that one. */
+async function withoutGuide() {
+  const own = new Set((await getPages()).map((p) => (p.config as { attraction?: string }).attraction));
+  return (await getAttractions()).filter((x) => !own.has(x.slug));
+}
 export async function GET(_: Request, { params }: { params: Promise<{ name: string }> }) {
   const f = src[(await params).name.replace(/\.xml$/, "")];
   if (!f) return new Response("Not found", { status: 404 });

@@ -10,7 +10,7 @@ import { ExploreMap } from "@/components/tools/explore-map";
 import { FuelCalculator } from "@/components/tools/fuel";
 import { LocalTime } from "@/components/tools/local-time";
 import { PrayerTool } from "@/components/tools/prayer";
-import { Weather, texasGas } from "@/components/tools/weather";
+import { Weather, texasGas, type WeatherView } from "@/components/tools/weather";
 import { PublicForm } from "@/components/site/public-form";
 import { ClaimSearch } from "@/components/site/claim-search";
 import { getArticles, getAttractions, getCounts, getHoods, getPages, getSettings, getZips } from "@/lib/data";
@@ -153,7 +153,15 @@ export async function Template({ p }: { p: Page }) {
     case "time":
       return <LocalTime />;
     case "weather":
-      return <Weather />;
+      return (
+        <Weather
+          path={p.path}
+          view={c.view as WeatherView | undefined}
+          place={c.place as string | undefined}
+          lat={c.lat as number | undefined}
+          lng={c.lng as number | undefined}
+        />
+      );
     case "prayer":
       return (
         <>

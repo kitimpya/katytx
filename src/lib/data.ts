@@ -169,6 +169,22 @@ export const getBusiness = cached(
   },
   null,
 );
+/** Every listing with the same name, for chains with more than one place. */
+export const getSameName = cached(
+  "same-name",
+  async (name: string) =>
+    ok<{ slug: string; name: string; business_locations: { address: string | null }[] }[]>(
+      await db()
+        .from("businesses")
+        .select("slug,name,business_locations(address)")
+        .eq("status", "published")
+        .eq("name", name)
+        .order("slug")
+        .limit(30),
+      [],
+    ).map((x) => ({ slug: x.slug, name: x.name, address: x.business_locations[0]?.address ?? null })),
+  [] as { slug: string; name: string; address: string | null }[],
+);
 export const getSlugs = cached(
   "slugs",
   async () => {

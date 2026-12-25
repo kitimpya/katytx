@@ -11,7 +11,7 @@ import { ListingCard } from "@/components/site/cards";
 import { Icon } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
 import { PageEntity } from "@/components/site/tracker";
-import { getBusiness, getBestListings, getNearby, getRedirect, getSlugs, hasSubstance } from "@/lib/data";
+import { getBusiness, getSameName, getBestListings, getNearby, getRedirect, getSlugs, hasSubstance } from "@/lib/data";
 import { addDays, directions, fmtDate, host, katyToday, safeUrl, telHref } from "@/lib/format";
 import { label, schemaHours, slots, week } from "@/lib/hours";
 import { held } from "@/lib/badges";
@@ -21,8 +21,9 @@ import { catName } from "@/lib/links";
 import { JsonLd, abs, fit, meta } from "@/lib/seo";
 import type { Business } from "@/lib/types";
 export const revalidate = 3600;
-/** With a database at hand, the build makes every listing, so the live server has little to do. */
-export const generateStaticParams = async () => (await getSlugs().catch(() => [])).map((slug) => ({ slug }));
+/** The build makes the first 1,500 listings. The rest are made on their first visit and then kept. */
+export const generateStaticParams = async () =>
+  (await getSlugs().catch(() => [])).slice(0, 1500).map((slug) => ({ slug }));
 type P = { params: Promise<{ slug: string }> };
 const main = (b: Business) => b.business_locations.find((l) => l.is_primary) ?? b.business_locations[0];
 const full = (l?: Business["business_locations"][number]) =>
@@ -32,6 +33,46 @@ const auto = (b: Business) => {
   const l = main(b),
     k = kindOf(b.categories);
   return `${b.name} is ${article(k)} ${k} ${l?.address ? `at ${full(l)}` : `in the Katy, Texas ${l?.zip_code ?? ""} area`}.`;
+};
+/** Answers made only from what the listing holds. */
+const questions = (
+  b: Business,
+  others: { name: string; address: string | null }[],
+  near: { name: string; miles: number }[],
+) => {
+  const l = main(b),
+    q: { q: string; a: string }[] = [];
+  if (l?.address)
+    q.push({
+      q: `Where is ${b.name} in Katy?`,
+      a: `${b.name} is at ${full(l)}${l.neighborhoods ? `, near ${l.neighborhoods.name}` : ""}${l.county ? `. That is in ${l.county.replace(/ County$/, "")} County` : ""}.`,
+    });
+  if (b.phone) q.push({ q: `What is the phone number of ${b.name}?`, a: `The number is ${b.phone}.` });
+  const h = l?.business_hours ?? [];
+  if (h.some((x) => x.day != null))
+    q.push({
+      q: `What time does ${b.name} open and close?`,
+      a: `${week(h)
+        .map((d) => `${d.day}: ${label(d.h)}`)
+        .join(". ")}. Holiday hours can be different.`,
+    });
+  if (others.length)
+    q.push({
+      q: `How many ${b.name} locations do you list around Katy?`,
+      a: `${others.length + 1}. The others are at ${others
+        .slice(0, 4)
+        .map((x) => x.address)
+        .join("; ")}${others.length > 4 ? "; and more" : ""}.`,
+    });
+  if (near.length > 1)
+    q.push({
+      q: `What is near ${b.name}?`,
+      a: `${near
+        .slice(0, 3)
+        .map((x) => `${x.name} (${x.miles || "less than 0.1"} mi)`)
+        .join(", ")}.`,
+    });
+  return q;
 };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const b = await getBusiness((await params).slug);
@@ -81,7 +122,8 @@ export default async function Page({ params }: P) {
     notFound();
   }
   const l = main(b),
-    [near, rel] = await Promise.all([
+    [same, near, rel] = await Promise.all([
+      getSameName(b.name),
       getNearby(b.id),
       b.categories
         ? getBestListings(
@@ -94,6 +136,8 @@ export default async function Page({ params }: P) {
           )
         : { total: 0, rows: [] },
     ]);
+  const others = same.filter((x) => x.slug !== b.slug && x.address),
+    asks = questions(b, others, near);
   const t = b.categories?.section === "restaurants" ? "restaurant" : "business",
     web = safeUrl(b.website),
     book = safeUrl(b.booking_url),
@@ -586,6 +630,7 @@ export default async function Page({ params }: P) {
                 {b.source.includes("Overture") && " and Overture Maps"}.{" "}
               </>
             ) : null}
+            {b.source?.startsWith("Overture") && "Basic details from Overture Maps. "}
             {b.last_verified ? `Checked ${fmtDate(b.last_verified)}. ` : "Not yet verified by us. "}
             <Link
               className="underline"
@@ -602,6 +647,34 @@ export default async function Page({ params }: P) {
         </aside>
       </div>
       <div className="wrap">
+        {others.length > 0 && (
+          <Section title={`Other ${b.name} locations`}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {others.slice(0, 9).map((x) => (
+                <TileLink
+                  key={x.slug}
+                  href={`/business/${x.slug}/`}
+                  icon={<Icon name={b.categories?.icon ?? "MapPin"} />}
+                  title={x.name}
+                  sub={x.address!}
+                />
+              ))}
+            </div>
+          </Section>
+        )}
+        {asks.length > 1 && (
+          <section className="mt-12 max-w-3xl">
+            <h2 className="text-2xl font-bold">Questions about {b.name}</h2>
+            <dl className="mt-4 divide-y divide-border border-y border-border">
+              {asks.map((x) => (
+                <div key={x.q} className="py-4">
+                  <dt className="font-bold text-navy">{x.q}</dt>
+                  <dd className="mt-1 leading-7">{x.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
         {near.length > 0 && (
           <Section title="Nearby">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

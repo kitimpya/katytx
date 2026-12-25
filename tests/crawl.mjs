@@ -41,7 +41,11 @@ async function visit(p) {
   if (!T) bad.push(`no title ${p}`);
   if (!noindex) {
     if (!C) bad.push(`no canonical ${p}`);
-    else if (new URL(C).pathname !== p) bad.push(`canonical ${C} on ${p}`);
+    else if (
+      new URL(C).pathname !== p &&
+      !(p.startsWith("/attractions/") && new URL(C).pathname.startsWith("/things-to-do/"))
+    )
+      bad.push(`canonical ${C} on ${p}`);
     if (titles.has(T)) bad.push(`same title: ${p} and ${titles.get(T)} (${T})`);
     titles.set(T, p);
     if (!D) bad.push(`no description ${p}`);

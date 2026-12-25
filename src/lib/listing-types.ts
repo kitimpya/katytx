@@ -28,6 +28,14 @@ const HOME = [
     "storage",
     "pool-services",
     "phone-repair",
+    "appliance-repair",
+    "auto-glass-tint",
+    "garage-doors",
+    "handyman",
+    "locksmiths",
+    "pest-control",
+    "rv-dealers",
+    "tree-service",
   ],
   HEALTH = [
     "dentists",
@@ -45,6 +53,16 @@ const HOME = [
     "spas",
     "veterinarians",
     "pet-groomers",
+    "chiropractors",
+    "counseling",
+    "foot-doctors",
+    "imaging-labs",
+    "martial-arts",
+    "pediatric-dentists",
+    "pediatricians",
+    "pet-boarding",
+    "physical-therapy",
+    "senior-living",
   ];
 export const TYPES: ListingType[] = [
   {

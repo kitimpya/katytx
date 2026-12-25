@@ -94,6 +94,7 @@ const KINDS: [string, string, string][] = [
   ["escape-rooms", "Escape rooms", "KeyRound"],
   ["bowling", "Bowling", "CircleDot"],
   ["museums", "Museums", "Landmark"],
+  ["golf", "Golf", "LandPlot"],
   ["date-night", "Date night", "UtensilsCrossed"],
   ["birthday-parties", "Birthday parties", "Gift"],
   ["splash-pads", "Splash pads", "Droplets"],
