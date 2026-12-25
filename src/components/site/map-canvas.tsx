@@ -1,41 +1,16 @@
 "use client";
 import "maplibre-gl/dist/maplibre-gl.css";
 import * as maplibregl from "maplibre-gl";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { KATY, MAP_STYLE } from "@/lib/env";
 import { ICON_NAMES } from "./icon-data";
 import { KIND_ICON } from "./icon";
-export type Pt = {
-  n: string;
-  u?: string | null;
-  c?: string | null;
-  g?: string;
-  y: number;
-  x: number;
-  a?: string | null;
-  /** Icon name, or the kind of attraction. */
-  i?: string | null;
-};
-export type MapProps = {
-  points?: Pt[];
-  shapes?: GeoJSON.FeatureCollection;
-  line?: [number, number][];
-  fit?: boolean;
-  zoom?: number;
-  label?: string;
-  pin?: { lat: number; lng: number } | null;
-};
+import { type MapProps, type Pt, GROUP_COLOR, esc } from "./map-shared";
+export type { MapProps, Pt } from "./map-shared";
+export { GROUP_COLOR } from "./map-shared";
+const PlainMap = dynamic(() => import("./plain-map"), { ssr: false });
 maplibregl.setWorkerUrl("/vendor/maplibre-gl-worker.mjs");
-/** Marker colors. The same colors are used on the pins in /map-icons/. */
-export const GROUP_COLOR: Record<string, string> = {
-  Restaurants: "#CF1820",
-  Shopping: "#6D3FC0",
-  Services: "#17171A",
-  Parks: "#2E7D32",
-  Attractions: "#B45309",
-  Schools: "#1565C0",
-  Neighborhoods: "#00695E",
-};
 const GROUP_ICON: Record<string, string> = {
   Restaurants: "UtensilsCrossed",
   Shopping: "Store",
@@ -49,7 +24,6 @@ const iconOf = (p: Pt) => {
   const n = p.i ? (KIND_ICON[p.i] ?? p.i) : "";
   return ICON_NAMES.includes(n) ? n : (GROUP_ICON[p.g ?? ""] ?? "MapPin");
 };
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 export default function MapCanvas({
   points,
   shapes,
@@ -80,6 +54,8 @@ export default function MapCanvas({
       return;
     }
     map.current = m;
+    // The graphics card can also give up later, for example on a phone with little memory.
+    m.on("webglcontextlost", () => setFailed(true));
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     m.on("load", () => {
       const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
@@ -234,11 +210,6 @@ export default function MapCanvas({
       m.easeTo({ center: [pin.lng, pin.lat], zoom: Math.max(m.getZoom(), 12) });
     }
   }, [pin, ready]);
-  if (failed)
-    return (
-      <p className="grid h-full place-items-center p-6 text-center text-muted-foreground">
-        Your browser could not start the map. The list on this page has the same places.
-      </p>
-    );
+  if (failed) return <PlainMap {...{ points, shapes, line, fit, zoom, label, pin }} />;
   return <div ref={el} role="region" aria-label={label} className="h-full w-full" />;
 }
