@@ -720,6 +720,8 @@ export const RESOURCES: Record<string, Resource> = Object.fromEntries(
               "schools-list",
               "deals",
               "jobs-list",
+              "places",
+              "place-groups",
               "distance",
               "home",
               "zip-index",

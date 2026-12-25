@@ -51,6 +51,7 @@ const K: Record<string, [string, string?]> = {
   "hair-braiding": ["hair braiding and natural hair salon", "HairSalon"],
   "tanning-salons": ["tanning salon", "HealthAndBeautyBusiness"],
   tattoos: ["tattoo and piercing studio", "TattooParlor"],
+  "oil-change": ["oil change shop", "AutoRepair"],
   "appliance-repair": ["appliance repair company"],
   "auto-glass-tint": ["auto glass, tint and detailing shop", "AutoRepair"],
   chiropractors: ["chiropractic office", "MedicalClinic"],
@@ -146,7 +147,7 @@ const USUAL: [string, string][] = [
     "Many service companies answer the phone on weekdays from about 8 a.m. to 5 p.m. Some take emergency calls at any hour.",
   ],
   [
-    "auto-repair tire-shops auto-glass-tint",
+    "auto-repair tire-shops auto-glass-tint oil-change",
     "Many repair shops open on weekdays from about 8 a.m. to 6 p.m., and some open on Saturday.",
   ],
   ["car-dealers rv-dealers", "Many dealers open from Monday to Saturday. Texas dealers close on Saturday or Sunday."],

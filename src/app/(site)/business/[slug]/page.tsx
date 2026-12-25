@@ -21,9 +21,9 @@ import { catName } from "@/lib/links";
 import { JsonLd, abs, fit, meta } from "@/lib/seo";
 import type { Business } from "@/lib/types";
 export const revalidate = 3600;
-/** The build makes the first 1,500 listings. The rest are made on their first visit and then kept. */
+/** The build makes the first 700 listings. The rest are made on their first visit and then kept. */
 export const generateStaticParams = async () =>
-  (await getSlugs().catch(() => [])).slice(0, 1500).map((slug) => ({ slug }));
+  (await getSlugs().catch(() => [])).slice(0, 700).map((slug) => ({ slug }));
 type P = { params: Promise<{ slug: string }> };
 const main = (b: Business) => b.business_locations.find((l) => l.is_primary) ?? b.business_locations[0];
 const full = (l?: Business["business_locations"][number]) =>

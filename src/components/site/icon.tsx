@@ -32,6 +32,9 @@ export const KIND_ICON: Record<string, string> = {
   skating: "CircleDot",
   "mini-golf": "LandPlot",
   bingo: "Ticket",
+  "trampoline-parks": "ToyBrick",
+  "go-karts": "Car",
+  "pumpkin-patches": "Carrot",
   "family-fun": "FerrisWheel",
   "farmers-markets": "Carrot",
 };
@@ -49,6 +52,9 @@ export const KIND_LABEL: Record<string, string> = {
   skating: "Skating rink",
   "mini-golf": "Mini golf",
   bingo: "Bingo hall",
+  "trampoline-parks": "Trampoline park",
+  "go-karts": "Go karts",
+  "pumpkin-patches": "Pumpkin patch",
   "family-fun": "Family fun",
   "farmers-markets": "Farmers market",
 };

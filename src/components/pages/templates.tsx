@@ -4,6 +4,7 @@ import { AttractionCard, ArticleCard, HoodCard, ListingCard } from "@/components
 import { Empty, Section, TileLink } from "@/components/site/bits";
 import { Icon } from "@/components/site/icon";
 import { MapView } from "@/components/site/map-view";
+import { PlaceGroups, Places, type PlaceGroup } from "./places";
 import { AddressTool } from "@/components/tools/address-tool";
 import { DistanceCalculator } from "@/components/tools/distance";
 import { ExploreMap } from "@/components/tools/explore-map";
@@ -194,6 +195,8 @@ export async function Template({ p }: { p: Page }) {
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <TileLink href="/travel/airports/" icon={<Icon name="Plane" />} title="Airports" />
             <TileLink href="/travel/hotels/" icon={<Icon name="Hotel" />} title="Hotels" />
+            <TileLink href="/travel/pet-friendly-hotels/" icon={<Icon name="PawPrint" />} title="Pet-friendly hotels" />
+            <TileLink href="/travel/extended-stay-hotels/" icon={<Icon name="BedDouble" />} title="Extended stay" />
             <TileLink href="/travel/car-rentals/" icon={<Icon name="Car" />} title="Car rentals" />
             <TileLink href="/travel/gas-prices/" icon={<Icon name="Fuel" />} title="Fuel costs" />
           </div>
@@ -297,6 +300,10 @@ export async function Template({ p }: { p: Page }) {
       return <ThingsHub />;
     case "things-list":
       return <ThingsList kind={String(c.kind)} />;
+    case "places":
+      return <Places cat={String(c.cat)} sect={String(c.sect)} zip={c.zip as string | undefined} />;
+    case "place-groups":
+      return <PlaceGroups cat={String(c.cat)} sect={String(c.sect)} groups={(c.groups as PlaceGroup[]) ?? []} />;
     case "attraction": {
       const a = (await getAttractions()).find((x) => x.slug === c.attraction);
       return a ? (
@@ -348,10 +355,14 @@ export async function Template({ p }: { p: Page }) {
               ["/neighborhoods/", "House", "Neighborhoods"],
               ["/jobs/", "Briefcase", "Jobs"],
               ["/utilities/", "Droplets", "Utilities"],
+              ["/living/city-services/", "Landmark", "City services"],
               ["/libraries/", "Library", "Libraries"],
               ["/directory/apartments/", "Building2", "Apartments"],
               ["/prayer-times/", "Moon", "Prayer times"],
-              ["/map/population/", "Landmark", "Population"],
+              ["/map/population/", "Users", "Population"],
+              ["/living/questions/", "MessageSquare", "Questions about Katy"],
+              ["/schools/summer-camps/", "Trees", "Summer camps"],
+              ["/living/is-katy-sinking/", "House", "Is Katy sinking?"],
             ].map(([u, i, t]) => (
               <TileLink key={u} href={u} icon={<Icon name={i} />} title={t} />
             ))}
@@ -375,9 +386,12 @@ export async function Template({ p }: { p: Page }) {
       return <JobsHub filter={(c.filter as string) ?? null} />;
     case "utilities-hub":
       return (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <TileLink href="/utilities/water/" icon={<Icon name="Droplets" />} title="Water bills and service" />
           <TileLink href="/utilities/trash-pickup/" icon={<Icon name="Truck" />} title="Trash and recycling" />
+          <TileLink href="/utilities/power-outage/" icon={<Icon name="Zap" />} title="Report a power outage" />
+          <TileLink href="/utilities/internet/" icon={<Icon name="Globe" />} title="Internet providers" />
+          <TileLink href="/living/city-services/" icon={<Icon name="Landmark" />} title="City and county services" />
           <TileLink href="/map/city-limits/" icon={<Icon name="MapPin" />} title="Am I inside the city?" />
         </div>
       );

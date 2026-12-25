@@ -90,6 +90,8 @@
         "./migrations/20261225000017_beauty.sql",
         "./seed/beauty-places.sql",
         "./seed/hours.sql",
+        "./migrations/20261225000018_city_services.sql",
+        "./seed/more-places.sql",
       ],
     },
 

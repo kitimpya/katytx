@@ -92,7 +92,13 @@ const KINDS: [string, string, string][] = [
   ["indoor", "Indoor", "House"],
   ["movie-theaters", "Movie theaters", "Clapperboard"],
   ["escape-rooms", "Escape rooms", "KeyRound"],
-  ["bowling", "Bowling", "CircleDot"],
+  ["bowling", "Bowling", "Bowling"],
+  ["trampoline-parks", "Trampoline parks", "ToyBrick"],
+  ["mini-golf", "Mini golf", "LandPlot"],
+  ["go-karts", "Go karts", "Car"],
+  ["skating", "Skating", "CircleDot"],
+  ["bingo", "Bingo", "Ticket"],
+  ["pumpkin-patches", "Pumpkin patches", "Carrot"],
   ["museums", "Museums", "Landmark"],
   ["golf", "Golf", "LandPlot"],
   ["date-night", "Date night", "UtensilsCrossed"],
@@ -294,7 +300,15 @@ const SEC: [string, string][] = [
 export async function JobsHub({ filter }: { filter: string | null }) {
   const [jobs, emp] = await Promise.all([getJobs(), getEmployers()]),
     list = jobs.filter((j) =>
-      filter === "city" ? j.is_city_job : filter === "part-time" ? j.employment_type === "PART_TIME" : true,
+      filter === "city"
+        ? j.is_city_job
+        : filter === "part-time"
+          ? j.employment_type === "PART_TIME"
+          : filter === "medical"
+            ? /nurs|medical|clinic|hospital|caregiver|dental|\blvn\b|\brn\b/i.test(j.title)
+            : filter === "education"
+              ? /teach|tutor|school|instructor|substitute/i.test(j.title)
+              : true,
     );
   return (
     <>
@@ -307,7 +321,8 @@ export async function JobsHub({ filter }: { filter: string | null }) {
         filter !== "city" && (
           <div className="panel flex flex-wrap items-center justify-between gap-4 p-5">
             <p>
-              No local employers have posted {filter ? "part-time " : ""}jobs here yet. Use the employer links below.
+              No local employers have posted {filter === "part-time" ? "part-time " : filter ? "these " : ""}jobs here
+              yet. Use the employer links below.
             </p>
           </div>
         )
@@ -320,7 +335,9 @@ export async function JobsHub({ filter }: { filter: string | null }) {
       {filter !== "city" && (
         <Section title="Careers pages for major Katy-area employers">
           <div className="grid gap-x-10 gap-y-8 md:grid-cols-2 lg:grid-cols-3">
-            {SEC.filter(([s]) => !filter || s === "retail" || s === "education").map(([s, l]) => (
+            {SEC.filter(([s]) =>
+              filter === "part-time" ? s === "retail" || s === "education" : !filter || s === filter,
+            ).map(([s, l]) => (
               <section key={s}>
                 <h3 className="border-b-2 border-teal pb-2 font-bold">{l}</h3>
                 <ul>
@@ -400,6 +417,14 @@ export const newOpenings = () => getListings({ opening: ["coming_soon", "newly_o
 /** True when a page would be empty, so it must not be indexed. */
 export async function isEmpty(template: string, c: Record<string, unknown>) {
   if (template === "things-list") return !(await getAttractions()).some((a) => a.kinds.includes(String(c.kind)));
+  if (template === "place-groups") {
+    const have = new Set(
+      (await getListings({ cat: String(c.cat), sect: String(c.sect), lim: 100 })).rows.map((x) => x.slug),
+    );
+    return !(c.groups as { slugs: string[] }[])?.some((g) => g.slugs.some((s) => have.has(s)));
+  }
+  if (template === "places")
+    return !(await getListings({ cat: String(c.cat), sect: String(c.sect), zip: String(c.zip), lim: 1 })).total;
   if (template === "events")
     return !(await getEvents()).some((e) => (!c.category || e.category === c.category) && upcoming(e).length);
   if (template === "deals") return !(await getDeals()).some((d) => d.kind === c.kind);
