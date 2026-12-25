@@ -42,7 +42,7 @@ Point `explorekatytx.com` at HCode and turn on HTTPS.
 - **Email templates:** replace the link in each template:
   - Confirm sign up: `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=email&next=/dashboard/`
   - Reset password: `{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password/`
-- **SMTP:** add your own mail service, such as Resend. Supabase's built-in mail sends very few messages, so visitors would not get their confirmation email.
+- **SMTP:** turn on custom SMTP with Resend: host `smtp.resend.com`, port `465`, user `resend`, password = a Resend API key, sender `notifications@explorekatytx.com`. Supabase's built-in mail sends very few messages, so visitors would not get their confirmation email.
 - **Passwords:** set the minimum length to 10.
 
 ## 5. Your super administrator account
@@ -52,10 +52,10 @@ Point `explorekatytx.com` at HCode and turn on HTTPS.
 
 Only you can add or remove other administrators, in Admin > Users.
 
-## 6. Newsletter
+## 6. Email and newsletter
 
 1. Verify your domain in [Resend](https://resend.com).
-2. In HCode, add `RESEND_API_KEY` and `NEWSLETTER_FROM`, for example `Explore Katy TX <news@explorekatytx.com>`, then restart.
+2. In HCode, add `RESEND_API_KEY`, then restart. Mail comes from `notifications@explorekatytx.com`; set `MAIL_FROM` to change it. Administrators, owners and visitors then get their notifications by email too.
 3. In Admin > Newsletter, add your postal address. U.S. law requires one in every newsletter.
 4. Press **Email a confirmation link to people waiting**. Only confirmed people get the newsletter.
 

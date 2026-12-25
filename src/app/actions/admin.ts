@@ -1,4 +1,6 @@
 "use server";
+import { after } from "next/server";
+import { mailOut } from "@/lib/notify";
 import { imageFiles } from "@/lib/store-image";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
@@ -45,6 +47,7 @@ async function reviewPaths(kind: "review" | "reply", id: string) {
   return data ? businessPaths([data.business_id]) : [];
 }
 export async function saveRecord(key: string, id: string, v: V): Promise<Result> {
+  after(mailOut);
   await requireAdmin();
   const r = RESOURCES[key];
   if (!r) return { ok: false, message: "Unknown content type." };
@@ -100,6 +103,7 @@ export async function saveRecord(key: string, id: string, v: V): Promise<Result>
   return { ok: true, id: rid };
 }
 export async function bulkAction(key: string, ids: string[], action: string): Promise<Result> {
+  after(mailOut);
   await requireAdmin();
   const r = RESOURCES[key];
   if (!r || !ids.length || ids.length > 500 || !ids.every((i) => /^[0-9a-f-]{36}$/.test(i)))
@@ -131,6 +135,7 @@ export async function bulkAction(key: string, ids: string[], action: string): Pr
   return { ok: true, message: `${count ?? ids.length} updated.` };
 }
 export async function moderate(kind: "review" | "reply", id: string, status: string): Promise<Result> {
+  after(mailOut);
   await requireAdmin();
   const ok = kind === "review" ? ["approved", "rejected", "spam", "pending"] : ["approved", "rejected"];
   if (!ok.includes(status)) return { ok: false, message: "Unknown status." };
@@ -154,6 +159,7 @@ export async function removeReview(id: string): Promise<Result> {
   return { ok: true };
 }
 export async function decideClaim(id: string, decision: string, note: string): Promise<Result> {
+  after(mailOut);
   await requireAdmin();
   if (decision !== "approved" && note.trim().length < 5)
     return { ok: false, message: "Write a short note so the owner knows why." };
@@ -169,6 +175,7 @@ export async function evidenceUrl(path: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 export async function decideSubmission(id: string, approve: boolean, note: string): Promise<Result> {
+  after(mailOut);
   await requireAdmin();
   const db = await userDb(),
     { data: s } = await db.from("submissions").select("kind,payload,business_id").eq("id", id).maybeSingle();

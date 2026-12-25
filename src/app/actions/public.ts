@@ -1,4 +1,6 @@
 "use server";
+import { after } from "next/server";
+import { mailOut } from "@/lib/notify";
 import { businessPaths, refreshContent } from "@/lib/refresh";
 import { getSettings } from "@/lib/data";
 import { katyToIso, slugify } from "@/lib/format";
@@ -22,6 +24,7 @@ const DOWN: Result = { ok: false, message: "This form is not connected yet. Plea
   SLOW: Result = { ok: false, message: "Too many messages from your connection. Try again in an hour." },
   FAIL: Result = { ok: false, message: "We could not save that. Please try again." };
 export async function submitMessage(kind: "contact" | "report", v: V): Promise<Result> {
+  after(mailOut);
   if (spam(v)) return { ok: true };
   const p = (kind === "contact" ? contactSchema : reportSchema).safeParse(v);
   if (!p.success) return issues(p.error);
@@ -41,6 +44,7 @@ export async function submitMessage(kind: "contact" | "report", v: V): Promise<R
   return error ? FAIL : { ok: true };
 }
 export async function submitInquiry(business: string, v: V): Promise<Result> {
+  after(mailOut);
   if (spam(v)) return { ok: true };
   const p = inquirySchema.safeParse(v);
   if (!p.success) return issues(p.error);
@@ -92,6 +96,7 @@ async function locate(q: string) {
   }
 }
 export async function submitBusiness(v: V): Promise<Result> {
+  after(mailOut);
   if (spam(v)) return { ok: true };
   const p = businessSchema.safeParse(v);
   if (!p.success) return issues(p.error);
@@ -196,6 +201,7 @@ export async function submitBusiness(v: V): Promise<Result> {
   return { ok: true, id };
 }
 export async function submitEvent(v: V, business?: string): Promise<Result> {
+  after(mailOut);
   if (spam(v)) return { ok: true };
   const p = eventSchema.safeParse(v);
   if (!p.success) return issues(p.error);
@@ -230,6 +236,7 @@ export async function submitEvent(v: V, business?: string): Promise<Result> {
   return { ok: true, id };
 }
 export async function submitReview(business: string, v: V): Promise<Result> {
+  after(mailOut);
   const p = reviewSchema.safeParse(v);
   if (!p.success) return issues(p.error);
   const m = await member();
@@ -263,6 +270,7 @@ export async function submitReview(business: string, v: V): Promise<Result> {
     : done(old ? "Your updated review" : "Your review");
 }
 export async function reportReview(review: string, reason: string): Promise<Result> {
+  after(mailOut);
   const m = await member();
   if ("err" in m) return m.err;
   if (reason.trim().length < 5) return { ok: false, message: "Tell us what is wrong with this review." };
@@ -278,6 +286,7 @@ export async function reportReview(review: string, reason: string): Promise<Resu
   return error ? FAIL : { ok: true };
 }
 export async function submitClaim(business: string, form: FormData): Promise<Result> {
+  after(mailOut);
   const m = await member();
   if ("err" in m) return m.err;
   if (!(await allow("claim", 10, 86400))) return SLOW;

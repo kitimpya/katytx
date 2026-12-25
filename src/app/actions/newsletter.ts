@@ -123,7 +123,7 @@ const issueMail = (
   };
 };
 const ready = async () => {
-  if (!MAIL_READY) return "Email is not connected. Add RESEND_API_KEY and NEWSLETTER_FROM first.";
+  if (!MAIL_READY) return "Email is not connected. Add RESEND_API_KEY in HCode first.";
   if (((await getSettings()).newsletter?.address ?? "").trim().length < 10)
     return "Add your postal address below first. U.S. law requires it in every newsletter.";
   return null;
@@ -194,8 +194,7 @@ export async function sendIssue(id: string): Promise<Result & { left?: number; s
 /** For people who signed up before email was connected. */
 export async function askPending(): Promise<Result> {
   await requireAdmin();
-  if (!MAIL_READY)
-    return { ok: false, message: "Email is not connected. Add RESEND_API_KEY and NEWSLETTER_FROM first." };
+  if (!MAIL_READY) return { ok: false, message: "Email is not connected. Add RESEND_API_KEY in HCode first." };
   const db = await userDb(),
     { data } = await db
       .from("newsletter_subscribers")

@@ -39,8 +39,8 @@ export default async function P() {
       </Head>
       {!MAIL_READY && (
         <p className="mb-5 rounded-lg bg-[#FFF4DC] px-4 py-3 text-[#5C3A00]">
-          <strong>Email is not connected.</strong> Sign-ups are saved. To send, add RESEND_API_KEY and NEWSLETTER_FROM
-          to the environment variables.
+          <strong>Email is not connected.</strong> Sign-ups are saved. To send, add RESEND_API_KEY to the environment
+          variables in HCode.
         </p>
       )}
       <div className="mb-5 grid gap-3 sm:grid-cols-3">

@@ -1,4 +1,6 @@
 "use server";
+import { after } from "next/server";
+import { mailOut } from "@/lib/notify";
 import { SB_URL } from "@/lib/env";
 import { businessPaths, refreshContent } from "@/lib/refresh";
 import { redirect } from "next/navigation";
@@ -112,6 +114,7 @@ export async function deletePending(kind: string, id: string): Promise<Result> {
   return err((await (await userDb()).from("events").delete().eq("id", id)).error);
 }
 export async function submitJob(v: V): Promise<Result> {
+  after(mailOut);
   const me = await requireUser(),
     p = z
       .object({
@@ -195,6 +198,7 @@ export async function saveOwnerBusiness(id: string, v: V): Promise<Result> {
   return { ok: true };
 }
 export async function requestChange(id: string, v: V): Promise<Result> {
+  after(mailOut);
   const me = await requireUser(),
     p = z
       .object({
@@ -255,6 +259,7 @@ export async function requestChange(id: string, v: V): Promise<Result> {
   return error ? err(error) : { ok: true };
 }
 export async function requestRemoval(id: string, reason: string): Promise<Result> {
+  after(mailOut);
   const me = await requireUser();
   if (reason.trim().length < 5) return { ok: false, message: "Tell us why." };
   return err(
@@ -286,6 +291,7 @@ export async function setInquiry(id: string, status: string): Promise<Result> {
   return err((await (await userDb()).from("inquiries").update({ status }).eq("id", id)).error);
 }
 export async function saveOffer(biz: string, v: V): Promise<Result> {
+  after(mailOut);
   const me = await requireUser(),
     p = z
       .object({

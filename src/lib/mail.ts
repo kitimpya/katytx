@@ -1,10 +1,10 @@
 import "server-only";
 import { SITE } from "@/lib/env";
-/** Newsletter email goes out through Resend. Without a key, sign-ups are still saved and nothing is sent. */
+/** All email goes out through Resend. Without a key, everything is still saved and nothing is sent. */
 const KEY = process.env.RESEND_API_KEY ?? "",
-  FROM = process.env.NEWSLETTER_FROM ?? "";
-export const MAIL_READY = Boolean(KEY && FROM);
-export type Mail = { to: string; subject: string; html: string; text?: string; unsubscribe?: string };
+  FROM = process.env.MAIL_FROM || process.env.NEWSLETTER_FROM || "Explore Katy TX <notifications@explorekatytx.com>";
+export const MAIL_READY = Boolean(KEY);
+export type Mail = { to: string; subject: string; html: string; text?: string; unsubscribe?: string; replyTo?: string };
 export async function sendMail(list: Mail[], once?: string): Promise<string | null> {
   if (!MAIL_READY) return "Email is not connected yet.";
   const r = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}/emails/batch`, {
@@ -21,6 +21,7 @@ export async function sendMail(list: Mail[], once?: string): Promise<string | nu
         subject: m.subject,
         html: m.html,
         ...(m.text ? { text: m.text } : {}),
+        ...(m.replyTo ? { reply_to: m.replyTo } : {}),
         ...(m.unsubscribe
           ? {
               headers: {
