@@ -4,6 +4,7 @@ import { ArticleCard, AttractionCard, FeaturedCard, HoodCard, ListingCard } from
 import { Section, TileLink } from "@/components/site/bits";
 import { HeroPhoto } from "@/components/site/hero-photo";
 import { Icon } from "@/components/site/icon";
+import { LinkedFaqs, LinkedHtml } from "@/components/site/related";
 import { SearchBox } from "@/components/site/search-box";
 import { AddressTool } from "@/components/tools/address-tool";
 import { EventsBrowser } from "@/components/tools/events-calendar";
@@ -35,7 +36,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 export default async function Home() {
-  const [s, att, hoods, ev, counts, feat, art, fresh] = await Promise.all([
+  const [page, s, att, hoods, ev, counts, feat, art, fresh] = await Promise.all([
+      getPage("/"),
       getSettings(),
       getAttractions(),
       getHoods(),
@@ -211,6 +213,12 @@ export default async function Home() {
                 <ListingCard key={b.id} b={b} />
               ))}
             </div>
+          </Section>
+        )}
+        {page?.body_html && (
+          <Section title="About Katy, Texas" href="/living/questions/" more="More questions about Katy">
+            <LinkedHtml path="/" html={page.body_html} />
+            <LinkedFaqs path="/" items={page.faqs} />
           </Section>
         )}
         <Section title="Local resources">
